@@ -77,10 +77,10 @@ export function referenceEt0(input: Et0Inputs): number {
 
   // Slope of the saturation vapour pressure curve, kPa·°C⁻¹ (eq. 13).
   const delta =
-    (4098 * saturationVapourPressure(tMean)) / Math.pow(tMean + 237.3, 2);
+    (4098 * saturationVapourPressure(tMean)) / (tMean + 237.3) ** 2;
 
   // Psychrometric constant, kPa·°C⁻¹ (eq. 7-8).
-  const pressure = 101.3 * Math.pow((293 - 0.0065 * elevation) / 293, 5.26);
+  const pressure = 101.3 * ((293 - 0.0065 * elevation) / 293) ** 5.26;
   const gamma = 0.000665 * pressure;
 
   // Vapour pressure deficit, kPa (eq. 11-12, 19).
@@ -95,7 +95,7 @@ export function referenceEt0(input: Et0Inputs): number {
   const cloudFactor = rso > 0 ? Math.min(1, Math.max(0.05, solarRadiation / rso)) : 0.5;
   const rnl =
     STEFAN_BOLTZMANN *
-    ((Math.pow(tMax + 273.16, 4) + Math.pow(tMin + 273.16, 4)) / 2) *
+    (((tMax + 273.16) ** 4 + (tMin + 273.16) ** 4) / 2) *
     (0.34 - 0.14 * Math.sqrt(Math.max(0, ea))) *
     (1.35 * cloudFactor - 0.35);
   const rn = rns - rnl;

@@ -1,4 +1,4 @@
-import http from 'http';
+import http from 'node:http';
 import { createApp } from './app';
 import { env, reportOptionalEnv } from './config/env';
 import { logger } from './config/logger';

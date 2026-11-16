@@ -1,8 +1,7 @@
-// A module, not a script — see the note in rate-limit.test.ts.
-export {};
 
-import fs from 'fs';
-import path from 'path';
+
+import fs from 'node:fs';
+import path from 'node:path';
 
 /**
  * `src/types` stays types-only.

@@ -1,5 +1,5 @@
 import type { Request, Response } from 'express';
-import { z, ZodError, type ZodType } from 'zod';
+import type { z, ZodError, ZodType } from 'zod';
 import { env } from '../../config/env';
 import { logger } from '../../config/logger';
 import { compressResume } from './compress';

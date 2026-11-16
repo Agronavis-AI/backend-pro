@@ -18,8 +18,10 @@
     "db:stop": "supabase stop",
     "db:types": "supabase gen types typescript --linked --schema public > src/types/database.generated.ts",
     "dev": "tsx watch --clear-screen=false src/server.ts",
-    "lint": "eslint src --ext .ts",
-    "lint:fix": "eslint src --ext .ts --fix",
+    "format": "biome format --write .",
+    "format:check": "biome ci .",
+    "lint": "biome lint src tests",
+    "lint:fix": "biome lint --write src tests",
     "seed:diseases": "tsx src/jobs/diseases.cli.ts",
     "start": "node dist/server.js",
     "sync:catalogue": "tsx src/jobs/catalogue.cli.ts",
@@ -59,7 +61,7 @@
     "zod": "^3.24.1"
   },
   "devDependencies": {
-    "@eslint/js": "^9.18.0",
+    "@biomejs/biome": "^2.6.7",
     "@types/compression": "^1.7.5",
     "@types/cors": "^2.8.17",
     "@types/express": "^4.17.21",
@@ -73,16 +75,12 @@
     "@types/qrcode": "^1.5.5",
     "@types/speakeasy": "^2.0.10",
     "@types/supertest": "^6.0.2",
-    "@typescript-eslint/eslint-plugin": "^8.20.0",
-    "@typescript-eslint/parser": "^8.20.0",
-    "eslint": "^9.18.0",
     "jest": "^29.7.0",
     "supabase": "^2.122.1",
     "supertest": "^7.0.0",
     "ts-jest": "^29.2.5",
     "tsx": "^4.19.2",
-    "typescript": "~5.9.2",
-    "typescript-eslint": "^8.20.0"
+    "typescript": "~5.9.2"
   },
   "engines": {
     "node": ">=22 <23"

@@ -15,7 +15,10 @@ function patch(r: number, g: number, b: number): Buffer {
   const pixels = 64 * 64;
   const buf = Buffer.alloc(pixels * 3);
   let seed = 7;
-  const rand = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+  const rand = () => {
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    return seed / 0x7fffffff;
+  };
   for (let i = 0; i < pixels; i++) {
     const shade = 0.75 + 0.5 * rand();
     const jitter = (v: number) =>

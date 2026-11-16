@@ -87,7 +87,7 @@ describe('parsing what FIRMS returns', () => {
   });
 
   it('skips a row whose coordinates are not numbers', () => {
-    expect(parseFirmsCsv(csv + '\nIND,nope,nope,1,1,1,2026-10-15,0612,N,VIIRS,n,2,1,1,D')).toHaveLength(2);
+    expect(parseFirmsCsv(`${csv}\nIND,nope,nope,1,1,1,2026-10-15,0612,N,VIIRS,n,2,1,1,D`)).toHaveLength(2);
   });
 
   it('turns a FIRMS date and HHMM into an instant', () => {

@@ -1,4 +1,4 @@
-import crypto from 'crypto';
+import crypto from 'node:crypto';
 import QRCode from 'qrcode';
 import speakeasy from 'speakeasy';
 import type { TwoFactorSetup, TwoFactorStatus } from '@agronavis/shared-types';

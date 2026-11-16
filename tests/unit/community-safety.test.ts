@@ -203,7 +203,7 @@ describe('reporting', () => {
 
     await expect(communityService.report(VIEWER, 'post', 'ghost', 'spam'))
       .rejects.toThrow(/no longer here/i);
-    expect(chains['content_reports']).toBeUndefined();
+    expect(chains.content_reports).toBeUndefined();
   });
 
   it('reads replies from the replies table, not the posts table', async () => {
@@ -243,7 +243,7 @@ describe('blocking and unblocking', () => {
 
   it('refuses a self-block before it reaches the database', async () => {
     await expect(communityService.block(VIEWER, VIEWER)).rejects.toThrow(/yourself/i);
-    expect(chains['community_blocks']).toBeUndefined();
+    expect(chains.community_blocks).toBeUndefined();
   });
 
   it('lifts only this farmer\'s own block', async () => {

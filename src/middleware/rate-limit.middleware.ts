@@ -47,7 +47,7 @@ export function addressBucket(ip: string): string {
     ? [...headParts, ...Array<string>(Math.max(0, missing)).fill('0'), ...tailParts]
     : ip.split(':');
 
-  return full.slice(0, 4).map((g) => (g || '0').toLowerCase()).join(':') + '::/64';
+  return `${full.slice(0, 4).map((g) => (g || '0').toLowerCase()).join(':')}::/64`;
 }
 
 /** Farmer id when we know it, address bucket otherwise. */

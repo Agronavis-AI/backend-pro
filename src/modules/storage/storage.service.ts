@@ -1,4 +1,4 @@
-import crypto from 'crypto';
+import crypto from 'node:crypto';
 import type { UploadBucket, UploadResult } from '@agronavis/shared-types';
 import { db } from '../../config/supabase';
 import { badRequest } from '../../shared/errors';
