@@ -316,6 +316,36 @@ export type DeletionRequestRow = {
   created_at: string;
 };
 
+/** What a crop needs, so a recommendation can be narrowed by elimination. */
+export type CropProfileRow = {
+  crop: string;
+  sow_from_month: number;
+  sow_to_month: number;
+  sow_from_month_2: number | null;
+  sow_to_month_2: number | null;
+  season: 'kharif' | 'rabi' | 'zaid' | 'perennial' | 'year-round';
+  duration_days: number;
+  n_min_band: 'low' | 'medium' | 'high';
+  p_min_band: 'low' | 'medium' | 'high';
+  k_min_band: 'low' | 'medium' | 'high';
+  ph_min: number;
+  ph_max: number;
+  water_mm_min: number;
+  water_mm_max: number;
+  temp_min_c: number;
+  temp_max_c: number;
+  /** What the crop takes out, kg per acre, as N, P2O5 and K2O. */
+  n_kg_per_acre: number;
+  p_kg_per_acre: number;
+  k_kg_per_acre: number;
+  yield_q_per_acre: number;
+  input_cost_acre: number;
+  /** How Agmarknet spells it. Null where it is not quoted at all. */
+  mandi_commodity: string | null;
+  category: 'cereal' | 'pulse' | 'oilseed' | 'vegetable' | 'fruit' | 'spice' | 'fibre' | 'other';
+  notes: string | null;
+};
+
 export type ContentReportRow = {
   id: string;
   reporter_id: string;
@@ -634,6 +664,7 @@ export interface Database {
       two_factor_sessions: Table<TwoFactorSessionRow, 'verified_at'>;
       content_reports: Table<ContentReportRow, 'id' | 'created_at' | 'status' | 'note' | 'author_id'>;
       community_blocks: Table<CommunityBlockRow, 'created_at'>;
+      crop_profiles: Table<CropProfileRow, 'notes' | 'mandi_commodity' | 'sow_from_month_2' | 'sow_to_month_2'>;
       openings: Table<OpeningRow, 'id' | 'created_at' | 'is_active' | 'sort_order' | 'duration'>;
       applications: Table<
         ApplicationRow,
