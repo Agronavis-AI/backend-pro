@@ -109,6 +109,10 @@ export interface FarmField {
   name: string;
   areaAcres: number;
   areaHectares: number | null;
+  /** Where the field is, resolved when its boundary was saved. Drives which
+   *  crops the scheme offers and which state the browse map opens on. */
+  state: string | null;
+  district: string | null;
   centerLatitude: number | null;
   centerLongitude: number | null;
   polygon: Json;

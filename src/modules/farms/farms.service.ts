@@ -27,6 +27,8 @@ function toField(row: FarmFieldRow): FarmField {
     name: row.name,
     areaAcres: Number(row.area_acres),
     areaHectares: row.area_hectares === null ? null : Number(row.area_hectares),
+    state: row.state,
+    district: row.district,
     centerLatitude: row.center_latitude === null ? null : Number(row.center_latitude),
     centerLongitude: row.center_longitude === null ? null : Number(row.center_longitude),
     polygon: row.polygon,
