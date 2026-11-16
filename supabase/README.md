@@ -1,8 +1,9 @@
 # Database
 
-The 28 files in `migrations/` are the only definition of the schema. One
-Supabase project serves both callers: `0001`–`0022` are the app's tables,
-`0023`–`0028` the website's.
+The 30 files in `migrations/` are the only definition of the schema, for the
+app and the website both — this repo owns them, and nothing else should carry
+a copy. `0001`–`0022` are the app's tables, `0023`–`0028` the website's,
+`0029`–`0030` the crop profiles behind the recommendations.
 
 ## Applying
 
@@ -26,18 +27,48 @@ npm run db:types                 # regenerate src/types/database.generated.ts
 Write them idempotent — `if not exists`, `drop policy if exists` — so
 re-running one is safe.
 
-## Testing against a real Postgres
+## Running it locally
 
-Needs Docker.
+Needs Docker Desktop running first — `supabase start` is a container stack,
+and every failure to start begins there.
 
 ```bash
-npm run db:start    # local stack on :54321, applies every migration, then seeds
-npm run db:reset    # wipe and replay from 0001 — the real test of ordering
+npm run db:start    # the stack on :54321, Studio on :54323
+npm run db:reset    # replay 0001→0030 from empty, then seed.sql
 npm run db:stop
 ```
 
-`db:reset` is what catches a migration that only works because of the state
-already in your remote.
+`db:reset` is the real test of a migration: it catches one that only works
+because of the state already in your remote.
+
+### What the seed gives you
+
+`seed.sql` runs on `db:reset` only, never against a hosted project. It creates
+one confirmed user — `dev@agronavis.local` / `password` — with a farm and two
+fields:
+
+| Field | State | Why |
+| --- | --- | --- |
+| Lucknow Plot | Uttar Pradesh | `0009` seeds soil for this state, so the ranking scores against a real band |
+| Delta Plot | West Bengal | no soil survey, which is the fallback every other state takes |
+
+Two states on one farmer is deliberate: the crop list, the task list and the
+browse map are all per field, and a single-state seed hides every bug in that
+split.
+
+### Reference data the migrations do not carry
+
+A fresh local database has the schema and the 43 crop profiles, but these
+tables start empty — fill the ones you need:
+
+| Table | Command |
+| --- | --- |
+| `fertiliser_crops` | `npm run sync:fertiliser` |
+| `market_prices` | `npm run sync:mandi` |
+| `crop_diseases` | `npm run seed:diseases` |
+
+Without them the ranking still answers, but every crop scores on season and
+soil alone and shows no price.
 
 ## RLS
 

@@ -15,6 +15,12 @@ port = 54322
 shadow_port = 54320
 major_version = 15
 
+# Local only. `supabase db reset` runs these after the migrations; nothing
+# here ever reaches a hosted project.
+[db.seed]
+enabled = true
+sql_paths = ['./seed.sql']
+
 [studio]
 enabled = true
 port = 54323
