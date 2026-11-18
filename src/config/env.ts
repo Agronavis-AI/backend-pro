@@ -72,6 +72,14 @@ const envSchema = z
      * field talks to, must not fail to boot because a careers form has no
      * mail provider.
      */
+    /**
+     * Sahayak's cloud answers. Without it the ask route answers 503 and the
+     * app falls back to the on-device model, which is what phones without
+     * the memory for that model have today: nothing.
+     */
+    GROQ_API_KEY: z.string().optional(),
+    GROQ_MODEL: z.string().default('llama-3.3-70b-versatile'),
+
     RESEND_API_KEY: z.string().optional(),
     CONTACT_TO: z.string().email().optional(),
     CONTACT_FROM: z.string().optional(),
@@ -121,6 +129,7 @@ const envSchema = z
     supabaseJwksUrl: new URL('/auth/v1/.well-known/jwks.json', raw.SUPABASE_URL).toString(),
     /** Whether the website forms can actually deliver anything. */
     webFormsEnabled: Boolean(raw.RESEND_API_KEY && raw.CONTACT_TO && raw.CONTACT_FROM),
+  sahayakCloudEnabled: Boolean(raw.GROQ_API_KEY),
   }));
 
 const parsed = envSchema.safeParse(process.env);
@@ -143,5 +152,6 @@ export const REPO_ROOT = repoRoot;
 export function reportOptionalEnv(warn: (msg: string) => void): void {
   if (!env.OPENWEATHER_API_KEY) warn('OPENWEATHER_API_KEY is not set — weather endpoints will fail');
   if (!env.AGMARKNET_API_KEY) warn('AGMARKNET_API_KEY is not set — mandi prices will be empty');
+  if (!env.GROQ_API_KEY) warn('GROQ_API_KEY is not set — Sahayak will answer on-device only');
   if (!env.TOTP_ENCRYPTION_KEY) warn('TOTP_ENCRYPTION_KEY is not set — two-factor auth is disabled');
 }

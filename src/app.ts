@@ -14,6 +14,7 @@ import { communityRoutes } from './modules/community/community.routes';
 import { cropRoutes } from './modules/crops/crops.routes';
 import { fireRoutes } from './modules/fires/fires.routes';
 import { recommendRoutes } from './modules/recommend/recommend.routes';
+import { sahayakRoutes } from './modules/sahayak/sahayak.routes';
 import { satelliteRoutes } from './modules/satellite/satellite.routes';
 import { farmerRoutes } from './modules/farmers/farmers.routes';
 import { farmRoutes } from './modules/farms/farms.routes';
@@ -91,6 +92,7 @@ export function createApp(): Application {
   app.use(`${prefix}/fires`, fireRoutes);
   app.use(`${prefix}/satellite`, satelliteRoutes);
   app.use(`${prefix}/recommend`, recommendRoutes);
+  app.use(`${prefix}/sahayak`, sahayakRoutes);
   app.use(`${prefix}/weather`, weatherRoutes);
   app.use(`${prefix}/market`, marketRoutes);
   app.use(`${prefix}/community`, communityRoutes);
