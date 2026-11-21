@@ -1,4 +1,5 @@
 import type { CreateFieldPayload, Farm, FarmField, FarmFieldRow, FarmRow } from '@agronavis/shared-types';
+import { measureNewField } from '../satellite/firstPass';
 import { db } from '../../config/supabase';
 import { fromPostgrest, notFound } from '../../shared/errors';
 import { assertOwnsFarm, assertOwnsField, getOrCreateDefaultFarm } from '../../shared/ownership';
@@ -150,6 +151,22 @@ export const farmsService = {
       .select('*')
       .single();
     if (error) throw fromPostgrest(error, 'Create field');
+
+    /**
+     * Ask the satellite about it now, not tonight.
+     *
+     * Not awaited: the read takes about forty seconds against AWS, and the
+     * farmer is waiting on this response. If it fails the field is still
+     * saved and the nightly job will reach it.
+     */
+    if (centerLatitude != null && centerLongitude != null) {
+      measureNewField(
+        (data as { id: string }).id,
+        centerLatitude,
+        centerLongitude,
+        payload.polygon,
+      );
+    }
 
     // The first mapped field fixes the farm's coordinates, which the pollers use.
     if (centerLatitude != null && centerLongitude != null) {
