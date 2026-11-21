@@ -20,7 +20,10 @@ import { ndviService } from '../modules/satellite/ndvi.service';
 /** How far back to look for passes nobody has measured yet. */
 const LOOKBACK_DAYS = 20;
 
-/** Fields per run. Forty seconds each; the free tier has other work to do. */
+/**
+ * Fields per run. Forty seconds each; the free tier has other work to do.
+ * A budget, not a shortlist — the run takes whichever have waited longest.
+ */
 const MAX_FIELDS = 8;
 
 export async function runNdviSync(): Promise<{
@@ -28,22 +31,48 @@ export async function runNdviSync(): Promise<{
   measured: number;
   skipped: number;
 }> {
-  const { data: fields, error } = await db
+  /**
+   * Every eligible field, then the ones waiting longest.
+   *
+   * The cap used to be applied by the query, which meant the same first
+   * eight rows every run and the rest never measured at all — seven of
+   * fifteen fields had no satellite reading and no way to get one. The cap
+   * is a budget per run, not a shortlist, so it rotates.
+   */
+  const { data: all, error } = await db
     .from('farm_fields')
     .select('id, center_latitude, center_longitude, polygon')
     .not('center_latitude', 'is', null)
-    .not('center_longitude', 'is', null)
-    .limit(MAX_FIELDS);
+    .not('center_longitude', 'is', null);
 
   if (error) {
     logger.warn('NDVI sync could not list fields', { error: error.message });
     return { fields: 0, measured: 0, skipped: 0 };
   }
 
+  // When each field was last measured. A field with no reading sorts first.
+  const { data: seen } = await db
+    .from('ndvi_readings')
+    .select('field_id, captured_on')
+    .order('captured_on', { ascending: false });
+
+  const lastSeen = new Map<string, string>();
+  for (const row of (seen ?? []) as { field_id: string; captured_on: string }[]) {
+    if (!lastSeen.has(row.field_id)) lastSeen.set(row.field_id, row.captured_on);
+  }
+
+  const fields = [...(all ?? [])]
+    .sort((a, b) => {
+      const at = lastSeen.get((a as { id: string }).id) ?? '';
+      const bt = lastSeen.get((b as { id: string }).id) ?? '';
+      return at.localeCompare(bt);
+    })
+    .slice(0, MAX_FIELDS);
+
   let measured = 0;
   let skipped = 0;
 
-  for (const row of fields ?? []) {
+  for (const row of fields) {
     const field = row as {
       id: string;
       center_latitude: number;
@@ -156,5 +185,5 @@ export async function runNdviSync(): Promise<{
   }
 
   logger.info('NDVI sync finished', { fields: (fields ?? []).length, measured, skipped });
-  return { fields: (fields ?? []).length, measured, skipped };
+  return { fields: fields.length, measured, skipped };
 }
