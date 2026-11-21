@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { bboxOf, pointInRing, type Ring } from './polygon';
 import https from 'node:https';
 import proj4 from 'proj4';
 import { logger } from '../../config/logger';
@@ -23,8 +24,22 @@ const STAC_URL = 'https://earth-search.aws.element84.com/v1/search';
 /** Above this the scene is mostly cloud and the reading would be of cloud. */
 const MAX_CLOUD = 20;
 
-/** Half-width of the sample box, metres. 100 m gives 20x20 ten-metre pixels. */
+/**
+ * Half-width of the sample box when the field's shape is unknown, in metres.
+ * 100 m gives 20x20 ten-metre pixels.
+ */
 const HALF_M = 100;
+
+/**
+ * Bounds on the sampled square when the shape *is* known.
+ *
+ * A plot under half an acre covers only a few Sentinel pixels, so the floor
+ * keeps the grid readable. The ceiling bounds the download: a very large
+ * holding would otherwise pull a raster big enough to matter on a 512 MB
+ * instance.
+ */
+const MIN_HALF_M = 60;
+const MAX_HALF_M = 800;
 
 /**
  * Scene classification values worth measuring.
@@ -142,7 +157,12 @@ async function clearScenes(lat: number, lon: number, days: number): Promise<Scen
  * offsets. Sentinel-2 tiles each carry their own EPSG, which the catalogue
  * reports per scene — assuming one would put the sample in the wrong country.
  */
-async function readScene(scene: Scene, lat: number, lon: number): Promise<NdviReading | null> {
+async function readScene(
+  scene: Scene,
+  lat: number,
+  lon: number,
+  ring: Ring | null = null,
+): Promise<NdviReading | null> {
   const key = `${scene.id}:${lat.toFixed(4)}:${lon.toFixed(4)}`;
   const hit = cache.get(key);
   if (hit) return hit;
@@ -153,6 +173,38 @@ async function readScene(scene: Scene, lat: number, lon: number): Promise<NdviRe
   const { fromUrl } = require('geotiff') as typeof import('geotiff');
 
   const [x, y] = proj4('EPSG:4326', `EPSG:${scene.epsg}`, [lon, lat]) as [number, number];
+
+  /**
+   * The field in the scene's own metres.
+   *
+   * Projected once here rather than per pixel: the mask below tests tens of
+   * thousands of points, and a proj4 call each would dominate the read.
+   */
+  const projRing: Ring | null = ring
+    ? ring.map(([plon, plat]: [number, number]) => proj4('EPSG:4326', `EPSG:${scene.epsg}`, [plon, plat]) as [number, number])
+    : null;
+
+  /**
+   * A square covering the field, not a fixed box around its centre.
+   *
+   * Square because the stored grid is square and the overlay is placed by
+   * four corners; the pixels outside the boundary are masked out below, so
+   * what the farmer sees still takes the field's shape.
+   */
+  const half = projRing
+    ? (() => {
+        const [minX, minY, maxX, maxY] = bboxOf(projRing);
+        const extent = Math.max(maxX - minX, maxY - minY) / 2;
+        return Math.min(MAX_HALF_M, Math.max(MIN_HALF_M, extent));
+      })()
+    : HALF_M;
+
+  const centre = projRing
+    ? (() => {
+        const [minX, minY, maxX, maxY] = bboxOf(projRing);
+        return [(minX + maxX) / 2, (minY + maxY) / 2] as [number, number];
+      })()
+    : ([x, y] as [number, number]);
 
   /**
    * One band's window over the sample box.
@@ -168,12 +220,12 @@ async function readScene(scene: Scene, lat: number, lon: number): Promise<NdviRe
     const [ox, oy] = image.getOrigin();
     const [rx, ry] = image.getResolution();
 
-    const left = Math.round((x - HALF_M - ox) / rx);
-    const top = Math.round((y + HALF_M - oy) / ry);
-    const side = Math.max(1, Math.round((HALF_M * 2) / Math.abs(rx)));
+    const left = Math.round((centre[0] - half - ox) / rx);
+    const top = Math.round((centre[1] + half - oy) / ry);
+    const side = Math.max(1, Math.round((half * 2) / Math.abs(rx)));
 
     const raster = await image.readRasters({ window: [left, top, left + side, top + side] });
-    return { values: raster[0] as ArrayLike<number>, side };
+    return { values: raster[0] as ArrayLike<number>, side, ox, oy, rx, ry, left, top };
   }
 
   const redBand = await window(scene.red);
@@ -185,6 +237,22 @@ async function readScene(scene: Scene, lat: number, lon: number): Promise<NdviRe
   if (red.length === 0 || red.length !== nir.length) return null;
 
   const side = redBand.side;
+
+  /**
+   * Is this pixel on the farmer's land?
+   *
+   * Without a boundary every pixel counts, which is what the fixed square
+   * did — and why a one-acre plot's reading was mostly road and rooftop.
+   */
+  const inField = (i: number): boolean => {
+    if (!projRing) return true;
+    const col = i % side;
+    const row = Math.floor(i / side);
+    // Pixel centre, in the scene's metres.
+    const px = redBand.ox + (redBand.left + col + 0.5) * redBand.rx;
+    const py = redBand.oy + (redBand.top + row + 0.5) * redBand.ry;
+    return pointInRing(px, py, projRing);
+  };
 
   /**
    * Is this 10 m pixel worth reading?
@@ -211,7 +279,7 @@ async function readScene(scene: Scene, lat: number, lon: number): Promise<NdviRe
     const n = nir[i]!;
     // Zero in both bands is nodata, not a reading of nothing growing. Cloud,
     // shadow, water and snow are not the crop either.
-    if (r + n === 0 || !usable(i)) {
+    if (r + n === 0 || !usable(i) || !inField(i)) {
       values[i] = Number.NaN;
       continue;
     }
@@ -222,11 +290,18 @@ async function readScene(scene: Scene, lat: number, lon: number): Promise<NdviRe
   }
 
   // Mostly cloud: its average would describe the weather, not the field.
-  if (pixels / red.length < MIN_USABLE_SHARE) {
+  // Measured against the pixels inside the boundary, not the whole square —
+  // a thin field in a square window is mostly "outside", which is not cloud.
+  let inside = red.length;
+  if (projRing) {
+    inside = 0;
+    for (let i = 0; i < red.length; i += 1) if (inField(i)) inside += 1;
+  }
+  if (inside === 0 || pixels / inside < MIN_USABLE_SHARE) {
     logger.info('NDVI pass skipped — too little clear ground', {
       date: scene.date,
       usable: pixels,
-      of: red.length,
+      of: inside,
     });
     return null;
   }
@@ -251,14 +326,19 @@ async function readScene(scene: Scene, lat: number, lon: number): Promise<NdviRe
  * alarming for a canopy about to be harvested. A fall between two passes a few
  * days apart is the part that means something.
  */
-export async function ndviFor(lat: number, lon: number, days = 30): Promise<NdviReport> {
+export async function ndviFor(
+  lat: number,
+  lon: number,
+  days = 30,
+  ring: Ring | null = null,
+): Promise<NdviReport> {
   try {
     const scenes = (await clearScenes(lat, lon, days)).slice(0, 2);
     if (scenes.length === 0) return { ...EMPTY_NDVI, available: true };
 
     const readings: NdviReading[] = [];
     for (const scene of scenes) {
-      const reading = await readScene(scene, lat, lon);
+      const reading = await readScene(scene, lat, lon, ring);
       if (reading) readings.push(reading);
     }
 
@@ -348,15 +428,52 @@ export async function storedFor(fieldId: string, limit = 12): Promise<NdviReport
  * cosine of latitude, which matters by the time you reach the Himalayan
  * fields. Order is top-left, top-right, bottom-right, bottom-left.
  */
-export function sampleBounds(lat: number, lon: number): [number, number][] {
-  const dLat = HALF_M / 111_000;
-  const dLon = HALF_M / (111_000 * Math.max(0.2, Math.cos((lat * Math.PI) / 180)));
+/**
+ * The grid side a field's boundary implies, in ten-metre pixels.
+ *
+ * Lets a re-run spot readings taken from the old fixed square: those are
+ * always 20 across, whatever the field measures.
+ */
+export function expectedSide(ring: Ring | null): number {
+  if (!ring) return Math.round((HALF_M * 2) / 10);
+  const [minLon, minLat, maxLon, maxLat] = bboxOf(ring);
+  const cos = Math.max(0.2, Math.cos((((minLat + maxLat) / 2) * Math.PI) / 180));
+  const widthM = (maxLon - minLon) * 111_000 * cos;
+  const heightM = (maxLat - minLat) * 111_000;
+  const half = Math.min(MAX_HALF_M, Math.max(MIN_HALF_M, Math.max(widthM, heightM) / 2));
+  return Math.max(1, Math.round((half * 2) / 10));
+}
+
+export function sampleBounds(lat: number, lon: number, ring: Ring | null = null): [number, number][] {
+  /**
+   * The same square `readScene` sampled, so the overlay lands on the ground
+   * it was measured from. Given a boundary that is a square around the
+   * field's own extent; without one, the old fixed box.
+   */
+  let halfM = HALF_M;
+  let centreLat = lat;
+  let centreLon = lon;
+
+  if (ring) {
+    const [minLon, minLat, maxLon, maxLat] = bboxOf(ring);
+    centreLat = (minLat + maxLat) / 2;
+    centreLon = (minLon + maxLon) / 2;
+    const cos = Math.max(0.2, Math.cos((centreLat * Math.PI) / 180));
+    const widthM = (maxLon - minLon) * 111_000 * cos;
+    const heightM = (maxLat - minLat) * 111_000;
+    halfM = Math.min(MAX_HALF_M, Math.max(MIN_HALF_M, Math.max(widthM, heightM) / 2));
+  }
+
+  const dLat = halfM / 111_000;
+  const dLon = halfM / (111_000 * Math.max(0.2, Math.cos((centreLat * Math.PI) / 180)));
+  const lat_ = centreLat;
+  const lon_ = centreLon;
   return [
-    [lon - dLon, lat + dLat],
-    [lon + dLon, lat + dLat],
-    [lon + dLon, lat - dLat],
-    [lon - dLon, lat - dLat],
+    [lon_ - dLon, lat_ + dLat],
+    [lon_ + dLon, lat_ + dLat],
+    [lon_ + dLon, lat_ - dLat],
+    [lon_ - dLon, lat_ - dLat],
   ];
 }
 
-export const ndviService = { ndviFor, storedFor, clearScenes, readScene, sampleBounds };
+export const ndviService = { ndviFor, storedFor, clearScenes, readScene, sampleBounds, expectedSide };

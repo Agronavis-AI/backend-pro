@@ -1,4 +1,5 @@
 import { logger } from '../config/logger';
+import { ringOf } from '../modules/satellite/polygon';
 import { db } from '../config/supabase';
 import { ndviService } from '../modules/satellite/ndvi.service';
 
@@ -29,7 +30,7 @@ export async function runNdviSync(): Promise<{
 }> {
   const { data: fields, error } = await db
     .from('farm_fields')
-    .select('id, center_latitude, center_longitude')
+    .select('id, center_latitude, center_longitude, polygon')
     .not('center_latitude', 'is', null)
     .not('center_longitude', 'is', null)
     .limit(MAX_FIELDS);
@@ -43,16 +44,32 @@ export async function runNdviSync(): Promise<{
   let skipped = 0;
 
   for (const row of fields ?? []) {
-    const field = row as { id: string; center_latitude: number; center_longitude: number };
+    const field = row as {
+      id: string;
+      center_latitude: number;
+      center_longitude: number;
+      polygon: unknown;
+    };
     const lat = Number(field.center_latitude);
     const lon = Number(field.center_longitude);
     if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+
+    /**
+     * The boundary the farmer drew, when there is one.
+     *
+     * Without it the reading is taken from a fixed square around the centre
+     * point, which for a small plot is mostly someone else's land. A field
+     * saved before boundaries existed still falls back to that square.
+     */
+    const ring = ringOf(field.polygon);
 
     try {
       const scenes = (await ndviService.clearScenes(lat, lon, LOOKBACK_DAYS)).slice(0, 2);
       if (scenes.length === 0) continue;
 
       // Which of these passes is already measured *properly*.
+      //
+      // A row is stale two ways, and both are repaired by re-measuring.
       //
       // A row with no grid predates per-pixel cloud masking, and those
       // readings are not merely coarser — one Himalayan field averaged snow
@@ -65,9 +82,17 @@ export async function runNdviSync(): Promise<{
         .eq('field_id', field.id)
         .in('captured_on', scenes.map((s) => s.date));
 
+      // A row whose grid is the wrong size was sampled from the old fixed
+      // 200 m square rather than this field's own extent, so its average
+      // includes ground that is not the farmer's.
+      const wantSide = ndviService.expectedSide(ring);
+
       const done = new Set(
         (existing ?? [])
-          .filter((r) => (r as { grid: unknown }).grid != null)
+          .filter((r) => {
+            const grid = (r as { grid: { side?: number } | null }).grid;
+            return grid != null && grid.side === wantSide;
+          })
           .map((r) => String((r as { captured_on: string }).captured_on)),
       );
 
@@ -80,10 +105,10 @@ export async function runNdviSync(): Promise<{
         // One retry: the run before this lost a field to a bare "fetch
         // failed" against AWS, and a whole pass is worth more than the two
         // minutes a second attempt costs.
-        let reading = await ndviService.readScene(scene, lat, lon).catch(() => null);
+        let reading = await ndviService.readScene(scene, lat, lon, ring).catch(() => null);
         if (!reading) {
           await new Promise((resolve) => setTimeout(resolve, 2_000));
-          reading = await ndviService.readScene(scene, lat, lon).catch(() => null);
+          reading = await ndviService.readScene(scene, lat, lon, ring).catch(() => null);
         }
         if (!reading) continue;
 

@@ -1,4 +1,5 @@
 import type { Request, Response } from 'express';
+import { ringOf } from './polygon';
 import { farmerId } from '../../middleware/auth.middleware';
 import { ok } from '../../shared/http';
 import { assertOwnsFarm, assertOwnsField } from '../../shared/ownership';
@@ -49,6 +50,15 @@ export const satelliteController = {
     // The heatmap, drawn from the stored grid and sent inline. See heatmap.ts
     // for why it is a data URI rather than a hosted file.
     const centre = await fieldCentre(farmerId(req), fieldId);
+
+    // The overlay has to be placed on the ground the grid was read from, so
+    // the bounds are computed from the same boundary the job sampled.
+    const { data: shape } = await db
+      .from('farm_fields')
+      .select('polygon')
+      .eq('id', fieldId)
+      .maybeSingle();
+    const ring = ringOf((shape as { polygon?: unknown } | null)?.polygon);
     const grid = report.latest?.grid ?? null;
 
     ok(res, {
@@ -59,7 +69,7 @@ export const satelliteController = {
       latest: report.latest ? { ...report.latest, grid: undefined } : null,
       previous: report.previous ? { ...report.previous, grid: undefined } : null,
       heatmap: grid ? heatmapDataUri(grid) : null,
-      bounds: centre ? ndviService.sampleBounds(centre.lat, centre.lon) : null,
+      bounds: centre ? ndviService.sampleBounds(centre.lat, centre.lon, ring) : null,
     });
   },
 
