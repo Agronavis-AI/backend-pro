@@ -52,3 +52,46 @@ describe('field geometry', () => {
     });
   });
 });
+
+/**
+ * Smallholdings are the common case here, so the rule that decides whether
+ * a boundary can be masked by is worth pinning.
+ *
+ * The pixel grid is aligned to the satellite scene, not to the field, so how
+ * many pixel centres land inside a small plot depends on where the grid
+ * happens to fall. That is the whole reason a fallback is needed: the same
+ * field can yield a workable count or none at all.
+ */
+describe('when a boundary is too small to mask by', () => {
+  const pixelsInside = (widthM: number, heightM: number, offset: number): number => {
+    const half = Math.max(60, Math.max(widthM, heightM) / 2);
+    const side = Math.max(1, Math.round((half * 2) / 10));
+    const ring: Ring = [
+      [-widthM / 2, -heightM / 2],
+      [widthM / 2, -heightM / 2],
+      [widthM / 2, heightM / 2],
+      [-widthM / 2, heightM / 2],
+      [-widthM / 2, -heightM / 2],
+    ];
+    let inside = 0;
+    for (let i = 0; i < side * side; i += 1) {
+      const px = -half + offset + ((i % side) + 0.5) * 10;
+      const py = half + offset - (Math.floor(i / side) + 0.5) * 10;
+      if (pointInRing(px, py, ring)) inside += 1;
+    }
+    return inside;
+  };
+
+  const across = (w: number, h: number) =>
+    [0, 2, 4, 6, 8].map((offset) => pixelsInside(w, h, offset));
+
+  it('a two-acre field has plenty to average however the grid falls', () => {
+    expect(Math.min(...across(108, 114))).toBeGreaterThanOrEqual(4);
+  });
+
+  it('a tenth-of-an-acre plot can fall to nothing, depending on the grid', () => {
+    // 35 x 17 m is under two pixels tall. One alignment catches a row of
+    // centres, the next catches none — which is exactly what the sync hit.
+    expect(Math.min(...across(35, 17))).toBeLessThan(4);
+  });
+});

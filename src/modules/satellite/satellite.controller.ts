@@ -69,7 +69,12 @@ export const satelliteController = {
       latest: report.latest ? { ...report.latest, grid: undefined } : null,
       previous: report.previous ? { ...report.previous, grid: undefined } : null,
       heatmap: grid ? heatmapDataUri(grid) : null,
-      bounds: centre ? ndviService.sampleBounds(centre.lat, centre.lon, ring) : null,
+      bounds:
+        centre && grid
+          ? ndviService.boundsForGrid(centre.lat, centre.lon, ring, grid.side)
+          : centre
+            ? ndviService.sampleBounds(centre.lat, centre.lon, ring)
+            : null,
     });
   },
 

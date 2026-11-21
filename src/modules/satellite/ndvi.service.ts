@@ -42,6 +42,17 @@ const MIN_HALF_M = 60;
 const MAX_HALF_M = 800;
 
 /**
+ * Below this many pixels inside the boundary, the mask is abandoned.
+ *
+ * Sentinel sees 10 m, so a tenth-of-an-acre plot is about three pixels by
+ * two and almost none of their centres fall inside the ring — masking it
+ * leaves nothing to average and the field would get no reading at all,
+ * which is worse than the coarse one it had. Smallholdings are the norm
+ * here, not an edge case.
+ */
+const MIN_FIELD_PIXELS = 4;
+
+/**
  * Scene classification values worth measuring.
  *
  * Sentinel-2 L2A ships a per-pixel classification beside the bands. Only
@@ -270,6 +281,27 @@ async function readScene(
     return typeof v === 'number' && USABLE_SCL.has(v);
   };
 
+  /**
+   * Whether the boundary is worth masking by.
+   *
+   * Counted before the readings are taken, because the answer decides how
+   * they are taken.
+   */
+  let inside = red.length;
+  if (projRing) {
+    inside = 0;
+    for (let i = 0; i < red.length; i += 1) if (inField(i)) inside += 1;
+  }
+  const masked = projRing !== null && inside >= MIN_FIELD_PIXELS;
+  if (projRing && !masked) {
+    logger.info('NDVI field too small to mask — reading the whole window', {
+      date: scene.date,
+      inside,
+      of: red.length,
+    });
+    inside = red.length;
+  }
+
   let sum = 0;
   let pixels = 0;
   const values: number[] = new Array(red.length);
@@ -279,7 +311,7 @@ async function readScene(
     const n = nir[i]!;
     // Zero in both bands is nodata, not a reading of nothing growing. Cloud,
     // shadow, water and snow are not the crop either.
-    if (r + n === 0 || !usable(i) || !inField(i)) {
+    if (r + n === 0 || !usable(i) || (masked && !inField(i))) {
       values[i] = Number.NaN;
       continue;
     }
@@ -292,11 +324,6 @@ async function readScene(
   // Mostly cloud: its average would describe the weather, not the field.
   // Measured against the pixels inside the boundary, not the whole square —
   // a thin field in a square window is mostly "outside", which is not cloud.
-  let inside = red.length;
-  if (projRing) {
-    inside = 0;
-    for (let i = 0; i < red.length; i += 1) if (inField(i)) inside += 1;
-  }
   if (inside === 0 || pixels / inside < MIN_USABLE_SHARE) {
     logger.info('NDVI pass skipped — too little clear ground', {
       date: scene.date,
@@ -444,6 +471,41 @@ export function expectedSide(ring: Ring | null): number {
   return Math.max(1, Math.round((half * 2) / 10));
 }
 
+/**
+ * Where a grid that is already measured actually sits.
+ *
+ * The overlay has to be placed on the ground the stored image was read
+ * from, not on the window a fresh sample would choose. Those differ for
+ * every reading taken before the field's boundary was used — and a bounds
+ * computed the new way over an image measured the old way puts a 200 m
+ * picture inside a 120 m frame, stretched and off the field.
+ */
+export function boundsForGrid(
+  lat: number,
+  lon: number,
+  ring: Ring | null,
+  side: number,
+): [number, number][] {
+  const halfM = (Math.max(1, side) * 10) / 2;
+
+  let centreLat = lat;
+  let centreLon = lon;
+  if (ring) {
+    const [minLon, minLat, maxLon, maxLat] = bboxOf(ring);
+    centreLat = (minLat + maxLat) / 2;
+    centreLon = (minLon + maxLon) / 2;
+  }
+
+  const dLat = halfM / 111_000;
+  const dLon = halfM / (111_000 * Math.max(0.2, Math.cos((centreLat * Math.PI) / 180)));
+  return [
+    [centreLon - dLon, centreLat + dLat],
+    [centreLon + dLon, centreLat + dLat],
+    [centreLon + dLon, centreLat - dLat],
+    [centreLon - dLon, centreLat - dLat],
+  ];
+}
+
 export function sampleBounds(lat: number, lon: number, ring: Ring | null = null): [number, number][] {
   /**
    * The same square `readScene` sampled, so the overlay lands on the ground
@@ -476,4 +538,12 @@ export function sampleBounds(lat: number, lon: number, ring: Ring | null = null)
   ];
 }
 
-export const ndviService = { ndviFor, storedFor, clearScenes, readScene, sampleBounds, expectedSide };
+export const ndviService = {
+  ndviFor,
+  storedFor,
+  clearScenes,
+  readScene,
+  sampleBounds,
+  boundsForGrid,
+  expectedSide,
+};
