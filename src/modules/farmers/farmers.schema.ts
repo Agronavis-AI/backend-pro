@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { boundedArray } from '../../shared/boundedArray';
 import { ALERT_CATEGORIES } from '../notifications/alert-categories';
 
 export const languageSchema = z.enum(['en', 'hi', 'mr', 'pa', 'gu', 'te', 'kn']);
@@ -30,7 +31,7 @@ export const updateFarmerSchema = z
     village: z.string().trim().max(100).nullable(),
     avatarUrl: z.string().url().nullable(),
     landHoldingAcres: z.number().positive().max(100_000).nullable(),
-    primaryCrops: z.array(z.string().trim().min(1)).max(20),
+    primaryCrops: boundedArray(z.string().trim().min(1), 20),
     irrigationType: irrigationSchema.nullable(),
     soilType: soilSchema.nullable(),
     yearsOfExperience: z.number().int().min(0).max(100).nullable(),

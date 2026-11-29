@@ -1,17 +1,36 @@
 import { z } from 'zod';
+import { boundedArray } from '../../shared/boundedArray';
 
 const coordinate = z.tuple([
   z.number().min(-180).max(180), // longitude
   z.number().min(-90).max(90), // latitude
 ]);
 
+/**
+ * Ceilings on a field boundary. Neither level had one, so a request could
+ * store a ring with as many vertices as fitted in the 2 MB body limit.
+ *
+ * That is not only a validation cost. The stored polygon is read back on every
+ * dashboard load, and the NDVI job runs a point-in-ring test per pixel — at
+ * 10 m pixels over the largest grid that is around 25,000 pixels, so the work
+ * is vertices × pixels. A few hundred vertices is nothing; fifty thousand
+ * would stall the satellite pass for every field behind it in the rotation.
+ *
+ * A boundary traced on a phone has tens of vertices. These are abuse ceilings,
+ * not product limits.
+ */
+const MAX_RING_VERTICES = 1_000;
+const MAX_RINGS = 20;
+
+const ring = boundedArray(coordinate, MAX_RING_VERTICES, 3);
+
 /** GeoJSON Polygon, or the bare ring the map drawer produces. */
 export const polygonSchema = z.union([
   z.object({
     type: z.literal('Polygon'),
-    coordinates: z.array(z.array(coordinate).min(3)).min(1),
+    coordinates: boundedArray(ring, MAX_RINGS, 1),
   }),
-  z.array(coordinate).min(3),
+  ring,
 ]);
 
 export const createFieldSchema = z.object({
