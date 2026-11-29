@@ -61,7 +61,11 @@ export function createApp(): Application {
     res.json({
       status: 'healthy',
       service: 'agronavis-api',
-      version: process.env.npm_package_version ?? '1.2.0',
+      // No hardcoded fallback: it used to read '1.2.0', a number from before
+      // the first public release, so a start that did not go through `npm` would
+      // report a version that never shipped. `npm start` sets this; say so when
+      // it is absent rather than inventing one.
+      version: process.env.npm_package_version ?? 'unknown',
       /**
        * Which build this actually is. The package version barely moves, so a
        * deploy that had not gone out looked identical to one that had — and a
