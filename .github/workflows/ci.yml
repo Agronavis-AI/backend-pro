@@ -1,0 +1,49 @@
+name: CI
+
+# The API deploys from main automatically, so main is what farmers are
+# talking to within minutes of a merge. Nothing was running the 325 tests
+# before that happened.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Read-only: this workflow writes nothing back to the repository.
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Typecheck · Lint · Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # tests/setup.ts fills the env schema with placeholders, so no secret is
+      # needed and no test reaches a real Supabase project.
+      - run: npm run verify
+
+  # The build is what Render runs. A tsconfig.build.json that compiles nothing
+  # locally but fails on the runner is a broken deploy, not a broken test.
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build

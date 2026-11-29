@@ -13,6 +13,9 @@ on:
     - cron: '*/10 * * * *'
   workflow_dispatch:
 
+# Nothing from the repository is read or written: it is one outbound request.
+permissions: {}
+
 # A ping that is still running when the next one starts is a ping that failed.
 concurrency:
   group: keepalive
