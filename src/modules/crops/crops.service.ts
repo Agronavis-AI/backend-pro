@@ -12,7 +12,14 @@ import { db } from '../../config/supabase';
 import { fromPostgrest, notFound } from '../../shared/errors';
 import { assertOwnsFarm, assertOwnsField, getOrCreateDefaultFarm, listOwnedFarmIds } from '../../shared/ownership';
 
-function toCrop(row: CropRow): Crop {
+/**
+ * The row as the app receives it.
+ *
+ * Exported for the test: a column that is written on create and quietly
+ * dropped here is invisible until a feature needs it. `shc_crop_id` was,
+ * which left a growing crop with no way back to the scheme's advice for it.
+ */
+export function toCrop(row: CropRow): Crop {
   return {
     id: row.id,
     farmId: row.farm_id,
@@ -23,6 +30,7 @@ function toCrop(row: CropRow): Crop {
     sownDate: row.sown_date,
     harvestDate: row.harvest_date,
     status: row.status,
+    shcCropId: row.shc_crop_id,
     createdAt: row.created_at,
   };
 }

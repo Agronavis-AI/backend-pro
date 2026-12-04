@@ -150,6 +150,12 @@ export interface Crop {
   sownDate: string | null;
   harvestDate: string | null;
   status: CropStatus;
+  /**
+   * The Soil Health Card scheme's own crop id, kept from when the crop was
+   * added. It is what ties a growing crop back to the scheme's advice — the
+   * fertiliser plan, in particular — so it is returned, not just stored.
+   */
+  shcCropId: string | null;
   createdAt: string;
 }
 
