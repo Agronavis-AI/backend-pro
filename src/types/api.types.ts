@@ -238,6 +238,20 @@ export interface SoilHealth {
   moistureLevel: number | null;
   testedDate: string | null;
   levels: { nitrogen: NutrientLevel; phosphorus: NutrientLevel; potassium: NutrientLevel };
+  /**
+   * The rest of a printed card. Null throughout for a district estimate, which
+   * only ever covers N, P, K, pH and organic carbon.
+   */
+  electricalConductivity: number | null;
+  sulphur: number | null;
+  zinc: number | null;
+  boron: number | null;
+  iron: number | null;
+  manganese: number | null;
+  copper: number | null;
+  labName: string | null;
+  /** How the farmer supplied it, for a reading they entered themselves. */
+  enteredBy: 'typed' | 'scanned' | 'sensor' | null;
 }
 
 /**

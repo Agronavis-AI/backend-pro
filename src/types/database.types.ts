@@ -184,6 +184,16 @@ export type SoilHealthRow = {
   organic_carbon: number | null;
   moisture_level: number | null;
   tested_date: string | null;
+  /** The rest of what a printed Soil Health Card carries. */
+  electrical_conductivity: number | null;
+  sulphur: number | null;
+  zinc: number | null;
+  boron: number | null;
+  iron: number | null;
+  manganese: number | null;
+  copper: number | null;
+  lab_name: string | null;
+  source: 'typed' | 'scanned' | 'sensor' | null;
   created_at: string;
 };
 

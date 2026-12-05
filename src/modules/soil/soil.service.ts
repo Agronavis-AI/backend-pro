@@ -29,6 +29,17 @@ function classify(nutrient: keyof typeof THRESHOLDS, value: number | null): Nutr
   return 'Low';
 }
 
+/**
+ * A numeric column, or null.
+ *
+ * Loose equality on purpose: the API deploys on push and the migration adding
+ * these columns is applied separately, so for a window `select('*')` returns
+ * rows without them. `Number(undefined)` is NaN, and NaN is what would reach
+ * the farmer's screen. Null is the honest answer for a column that is not
+ * there yet.
+ */
+const num = (v: number | null | undefined) => (v == null ? null : Number(v));
+
 function toSoilHealth(row: SoilHealthRow, source: 'lab' | 'regional'): SoilHealth {
   const nitrogen = row.nitrogen === null ? null : Number(row.nitrogen);
   const phosphorus = row.phosphorus === null ? null : Number(row.phosphorus);
@@ -48,6 +59,15 @@ function toSoilHealth(row: SoilHealthRow, source: 'lab' | 'regional'): SoilHealt
       phosphorus: classify('phosphorus', phosphorus),
       potassium: classify('potassium', potassium),
     },
+    electricalConductivity: num(row.electrical_conductivity),
+    sulphur: num(row.sulphur),
+    zinc: num(row.zinc),
+    boron: num(row.boron),
+    iron: num(row.iron),
+    manganese: num(row.manganese),
+    copper: num(row.copper),
+    labName: row.lab_name ?? null,
+    enteredBy: row.source ?? null,
   };
 }
 
@@ -335,6 +355,15 @@ export const soilService = {
       organicCarbon?: number;
       moistureLevel?: number;
       testedDate?: string;
+      electricalConductivity?: number;
+      sulphur?: number;
+      zinc?: number;
+      boron?: number;
+      iron?: number;
+      manganese?: number;
+      copper?: number;
+      labName?: string;
+      enteredBy?: 'typed' | 'scanned' | 'sensor';
     },
   ): Promise<SoilHealth> {
     const farmId = await assertOwnsField(farmerId, fieldId);
@@ -350,6 +379,15 @@ export const soilService = {
         organic_carbon: reading.organicCarbon ?? null,
         moisture_level: reading.moistureLevel ?? null,
         tested_date: reading.testedDate ?? new Date().toISOString().slice(0, 10),
+        electrical_conductivity: reading.electricalConductivity ?? null,
+        sulphur: reading.sulphur ?? null,
+        zinc: reading.zinc ?? null,
+        boron: reading.boron ?? null,
+        iron: reading.iron ?? null,
+        manganese: reading.manganese ?? null,
+        copper: reading.copper ?? null,
+        lab_name: reading.labName ?? null,
+        source: reading.enteredBy ?? 'typed',
       })
       .select('*')
       .single();
