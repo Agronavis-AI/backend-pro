@@ -13,6 +13,20 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# A registry blip is not a broken commit.
+#
+# `npm ci` on a hosted runner reaches registry.npmjs.org over whichever
+# address DNS hands back, and a run has already failed on a main-branch push
+# with ETIMEDOUT on the IPv4 address and ENETUNREACH on the IPv6 one — the
+# runner had no route to either. npm's default is five retries over about a
+# minute; these stretch that to roughly five, which outlasts the blips seen
+# so far without hiding a registry that is genuinely down behind a
+# fifteen-minute timeout.
+env:
+  NPM_CONFIG_FETCH_RETRIES: '5'
+  NPM_CONFIG_FETCH_RETRY_MINTIMEOUT: '20000'
+  NPM_CONFIG_FETCH_RETRY_MAXTIMEOUT: '120000'
+
 # Read-only: this workflow writes nothing back to the repository.
 permissions:
   contents: read
