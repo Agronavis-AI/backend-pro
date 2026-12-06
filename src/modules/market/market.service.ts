@@ -281,7 +281,17 @@ async function cacheRows(rows: MandiPrice[]): Promise<void> {
 }
 
 /** Rows already mirrored into `market_prices`, used when every upstream is dry. */
-async function fromCache(state: string, district: string, limit: number): Promise<MandiPrice[]> {
+/**
+ * Mirrored rows, and the district they actually describe.
+ *
+ * Widening is reported rather than hidden: a caller that asked for Kolkata and
+ * got state rows must not go on to label them Kolkata.
+ */
+async function fromCache(
+  state: string,
+  district: string,
+  limit: number,
+): Promise<{ rows: MandiPrice[]; district: string }> {
   const read = async (withDistrict: boolean) => {
     let query = db
       .from('market_prices')
@@ -294,6 +304,7 @@ async function fromCache(state: string, district: string, limit: number): Promis
   };
 
   let { data, error } = await read(true);
+  let used = district;
 
   // The feed files rows under the market town, not the administrative district:
   // West Bengal has Asansol and Siliguri but no Kolkata, Meghalaya has Shillong
@@ -303,13 +314,14 @@ async function fromCache(state: string, district: string, limit: number): Promis
   // silently pretending these are local.
   if (!error && district && (data ?? []).length === 0) {
     ({ data, error } = await read(false));
+    used = '';
   }
 
   if (error) {
     logger.warn('Cached mandi read failed', { error: error.message });
-    return [];
+    return { rows: [], district: used };
   }
-  return (data ?? []).map((row) => ({
+  const rows = (data ?? []).map((row) => ({
     commodity: row.commodity,
     variety: row.variety,
     state: row.state,
@@ -323,6 +335,7 @@ async function fromCache(state: string, district: string, limit: number): Promis
     markets: [row.market].filter(Boolean),
     arrivalDate: row.arrival_date,
   }));
+  return { rows, district: used };
 }
 
 /**
@@ -370,7 +383,15 @@ async function searchMandi(opts: {
       if (rows.length > 0) {
         // Fire-and-forget: a slow write must not delay the farmer's screen.
         void cacheRows(rows);
-        return { rows: poolByCommodity(rows), source: attempt.source, state, district };
+        return {
+          rows: poolByCommodity(rows),
+          source: attempt.source,
+          state,
+          // Only a district attempt describes a district. Echoing the asked-for
+          // one after falling back to the state puts a place on a figure that
+          // was never measured there.
+          district: attempt.source === 'agmarknet_district' ? district : '',
+        };
       }
     } catch (error) {
       logger.warn('Mandi source failed', {
@@ -381,8 +402,13 @@ async function searchMandi(opts: {
   }
 
   const cached = await fromCache(state, district, limit);
-  if (cached.length > 0) {
-    return { rows: poolByCommodity(cached), source: 'cache', state, district };
+  if (cached.rows.length > 0) {
+    return {
+      rows: poolByCommodity(cached.rows),
+      source: 'cache',
+      state,
+      district: cached.district,
+    };
   }
 
   // Distinguish "asked everyone, nobody had it" from "no source to ask": telling
