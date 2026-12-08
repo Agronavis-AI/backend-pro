@@ -26,7 +26,9 @@ authRoutes.use(standardLimiter);
 authRoutes.get('/me', handler(authController.me));
 
 authRoutes.get('/2fa/status', handler(authController.twoFactorStatus));
-authRoutes.post('/2fa/setup', handler(authController.setupTwoFactor));
+// Rate limited like the other code-checking routes: with 2FA on, this one
+// takes a code too, so it is as guessable as verify.
+authRoutes.post('/2fa/setup', totpLimiter, handler(authController.setupTwoFactor));
 authRoutes.post('/2fa/verify', totpLimiter, validate(totpTokenSchema), handler(authController.verifyTwoFactor));
 authRoutes.post(
   '/2fa/verify-backup',

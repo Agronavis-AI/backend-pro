@@ -48,6 +48,9 @@ export type FarmerRow = {
   expo_push_token: string | null;
   two_factor_enabled: boolean;
   two_factor_secret: string | null;
+  /** An enrolment not yet proven by a code. */
+  two_factor_pending_secret: string | null;
+  two_factor_pending_backup_codes: string[] | null;
   backup_codes: string[];
   created_at: string;
   updated_at: string;
@@ -536,6 +539,8 @@ export interface Database {
         | 'expo_push_token'
         | 'two_factor_enabled'
         | 'two_factor_secret'
+        | 'two_factor_pending_secret'
+        | 'two_factor_pending_backup_codes'
         | 'backup_codes'
       >;
       farms: Table<

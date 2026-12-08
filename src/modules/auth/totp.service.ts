@@ -63,12 +63,24 @@ export const totpService = {
     if (!secret.otpauth_url) throw new AppError(500, 'Could not generate a TOTP secret');
 
     const backupCodes = generateBackupCodes();
+    /*
+     * The new secret waits as pending; the live one is untouched.
+     *
+     * This used to write `two_factor_secret` and `two_factor_enabled: false`
+     * together, so calling setup was enough to strip an account of its second
+     * factor — with a stolen password and no code at all. The controller now
+     * demands a current code before getting here when 2FA is on, and even
+     * then the account keeps the authenticator it has until a code from the
+     * new one proves the farmer really scanned it.
+     *
+     * Backup codes move at the same time, for the same reason: issuing a new
+     * set here would void the working ones before the new secret is proven.
+     */
     const { error } = await db
       .from('farmers')
       .update({
-        two_factor_secret: encrypt(secret.base32),
-        two_factor_enabled: false,
-        backup_codes: backupCodes.map(hashCode),
+        two_factor_pending_secret: encrypt(secret.base32),
+        two_factor_pending_backup_codes: backupCodes.map(hashCode),
       })
       .eq('id', farmerId);
     if (error) throw fromPostgrest(error, 'Start 2FA setup');
@@ -84,20 +96,45 @@ export const totpService = {
   async verify(farmerId: string, token: string): Promise<boolean> {
     const { data, error } = await db
       .from('farmers')
-      .select('two_factor_secret, two_factor_enabled')
+      .select('two_factor_secret, two_factor_pending_secret, two_factor_pending_backup_codes, two_factor_enabled, backup_codes')
       .eq('id', farmerId)
       .maybeSingle();
     if (error) throw fromPostgrest(error, 'Load 2FA state');
     if (!data) throw notFound('Farmer not found');
-    if (!data.two_factor_secret) throw badRequest('Start two-factor setup first');
 
-    const verified = speakeasy.totp.verify({
-      secret: decrypt(data.two_factor_secret),
-      encoding: 'base32',
-      token: token.replace(/\D/g, ''),
-      window: 1, // ±30s, for clock drift on cheap handsets
-    });
+    const pending = data.two_factor_pending_secret;
+    const live = data.two_factor_secret;
+    if (!pending && !live) throw badRequest('Start two-factor setup first');
 
+    const digits = token.replace(/\D/g, '');
+    const matches = (encrypted: string) =>
+      speakeasy.totp.verify({
+        secret: decrypt(encrypted),
+        encoding: 'base32',
+        token: digits,
+        window: 1, // ±30s, for clock drift on cheap handsets
+      });
+
+    // An enrolment in progress is what the code most likely belongs to, and
+    // proving it is what promotes the pending secret to the live one.
+    if (pending && matches(pending)) {
+      const { error: promote } = await db
+        .from('farmers')
+        .update({
+          two_factor_secret: pending,
+          two_factor_pending_secret: null,
+          // The codes shown during that enrolment are the ones that now work.
+          backup_codes: data.two_factor_pending_backup_codes ?? [],
+          two_factor_pending_backup_codes: null,
+          two_factor_enabled: true,
+        })
+        .eq('id', farmerId);
+      if (promote) throw fromPostgrest(promote, 'Finish 2FA setup');
+      return true;
+    }
+
+    if (!live) return false;
+    const verified = matches(live);
     if (verified && !data.two_factor_enabled) {
       await db.from('farmers').update({ two_factor_enabled: true }).eq('id', farmerId);
     }
@@ -127,7 +164,13 @@ export const totpService = {
   async disable(farmerId: string): Promise<void> {
     const { error } = await db
       .from('farmers')
-      .update({ two_factor_enabled: false, two_factor_secret: null, backup_codes: [] })
+      .update({
+        two_factor_enabled: false,
+        two_factor_secret: null,
+        two_factor_pending_secret: null,
+        two_factor_pending_backup_codes: null,
+        backup_codes: [],
+      })
       .eq('id', farmerId);
     if (error) throw fromPostgrest(error, 'Disable 2FA');
   },

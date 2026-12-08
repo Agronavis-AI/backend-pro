@@ -37,7 +37,25 @@ export const authController = {
   async setupTwoFactor(req: Request, res: Response) {
     const email = req.user?.email;
     if (!email) throw badRequest('Your account has no email address to bind the authenticator to');
-    ok(res, await totpService.setup(farmerId(req), email));
+
+    /*
+     * Re-enrolling is as good as turning 2FA off, so it costs the same proof.
+     *
+     * Enrolment replaces the authenticator, and before this an account with
+     * 2FA on could be re-enrolled by anyone holding the password alone — no
+     * code anywhere in the exchange. Turning 2FA off has always demanded a
+     * current code; this is the same act by another name.
+     */
+    const id = farmerId(req);
+    const { enabled } = await totpService.status(id);
+    if (enabled) {
+      const { token } = (req.body ?? {}) as { token?: string };
+      if (!token) throw unauthorized('Enter a current code to set up a new authenticator');
+      const verified = await totpService.verify(id, token);
+      if (!verified) throw unauthorized('That code is not valid. Check the time on your phone and try again.');
+    }
+
+    ok(res, await totpService.setup(id, email));
   },
 
   async verifyTwoFactor(req: Request, res: Response) {
