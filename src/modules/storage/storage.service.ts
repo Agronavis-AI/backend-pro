@@ -88,6 +88,40 @@ export const storageService = {
     return { bucket, path, publicUrl: await this.urlFor(bucket, path) };
   },
 
+  /**
+   * Everything a farmer uploaded, in every bucket.
+   *
+   * Deleting an account removed their rows and left the files: avatars and
+   * community media are in public buckets with permanent URLs, so a photo
+   * stayed readable by anyone holding the link after the account it belonged
+   * to was gone. PRIVACY.md promises those are removed.
+   *
+   * Every upload is written under `<farmerId>/`, so the folder is the whole
+   * of what they own. Supabase has no recursive delete, so each bucket is
+   * listed and its paths removed; a bucket that fails is reported rather than
+   * swallowed, because the caller has to know the promise was not kept.
+   */
+  async deleteEverythingFor(farmerId: string): Promise<{ removed: number; failed: string[] }> {
+    let removed = 0;
+    const failed: string[] = [];
+
+    for (const bucket of Object.keys(BUCKET_RULES) as UploadBucket[]) {
+      const { data, error } = await db.storage.from(bucket).list(farmerId, { limit: 1000 });
+      if (error) {
+        failed.push(bucket);
+        continue;
+      }
+      const paths = (data ?? []).map((entry) => `${farmerId}/${entry.name}`);
+      if (paths.length === 0) continue;
+
+      const { error: removeError } = await db.storage.from(bucket).remove(paths);
+      if (removeError) failed.push(bucket);
+      else removed += paths.length;
+    }
+
+    return { removed, failed };
+  },
+
   /** A permanent URL for a public bucket, a signed one for a private bucket. */
   async urlFor(bucket: UploadBucket, path: string): Promise<string> {
     if (BUCKET_RULES[bucket].isPublic) {

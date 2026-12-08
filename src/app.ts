@@ -4,6 +4,7 @@ import express, { type Application, type Request, type Response } from 'express'
 import helmet from 'helmet';
 import { env } from './config/env';
 import { globalLimiter } from './middleware/rate-limit.middleware';
+import { optionalAuth } from './middleware/auth.middleware';
 import { firmsStatus } from './modules/fires/fires.service';
 import { errorMiddleware, notFoundMiddleware } from './middleware/error.middleware';
 import { requestContext } from './middleware/request-context.middleware';
@@ -51,6 +52,23 @@ export function createApp(): Application {
   app.use(express.json({ limit: '2mb' }));
   app.use(express.urlencoded({ extended: true, limit: '2mb' }));
   app.use(requestContext);
+
+  /*
+   * Name the farmer before counting their requests.
+   *
+   * The limiter keys on `req.user` when it has one, but nothing had attached
+   * a user this early — the routers authenticate themselves — so every
+   * request fell through to the address bucket. On a carrier-grade NAT that
+   * is one budget of RATE_LIMIT_MAX for a whole mobile network: a village on
+   * the same exit could lock each other out while doing nothing wrong.
+   *
+   * This verifies a bearer token if one is present and attaches the user,
+   * rejecting nothing — the public routes stay public and anonymous requests
+   * still fall back to the address. Verification is local signature work
+   * against a cached key set, and `requireAuth` reuses the result rather than
+   * repeating it.
+   */
+  app.use(optionalAuth);
 
   // The outer ceiling. Per-route tiers live beside each router; this one only
   // stops a single client flooding the process. See rate-limit.middleware.ts

@@ -100,8 +100,13 @@ export async function requireAuth(req: Request, _res: Response, next: NextFuncti
   try {
     const token = readBearer(req);
     if (!token) throw unauthorized('No authorization token provided');
-    req.user = await verify(token);
-    req.accessToken = token;
+    // `optionalAuth` runs first, before the global rate limiter, so the token
+    // has usually been verified already. Verifying it a second time is only
+    // wasted signature work.
+    if (!req.user) {
+      req.user = await verify(token);
+      req.accessToken = token;
+    }
     next();
   } catch (error) {
     next(error);

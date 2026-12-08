@@ -10,6 +10,17 @@ services:
     buildCommand: npm ci --include=dev && npm run build && npm prune --omit=dev
     startCommand: npm start
     healthCheckPath: /health
+    # Deploy only once the checks have passed.
+    #
+    # Render's default is to deploy every commit as it lands, so main went
+    # live whether CI was green, red or still running — and main is what
+    # farmers are talking to within minutes. The checks exist to be
+    # waited for.
+    #
+    # This line only governs a service created from this blueprint. If
+    # the service predates it, set the same thing in the dashboard under
+    # Settings → Auto-Deploy → After CI Checks Pass.
+    autoDeployTrigger: checksPass
     envVars:
       - key: NODE_ENV
         value: production

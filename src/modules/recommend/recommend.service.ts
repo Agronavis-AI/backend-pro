@@ -1,6 +1,7 @@
 import type { NutrientLevel } from '@agronavis/shared-types';
 import { db } from '../../config/supabase';
 import { logger } from '../../config/logger';
+import { freshPrices, type PriceRow, type Quoted } from './freshPrices';
 import { fromPostgrest, notFound } from '../../shared/errors';
 import type { CropProfileRow } from '../../types/database.types';
 import { fertiliserPlan, type FertiliserPlan } from './fertiliser';
@@ -41,8 +42,10 @@ export interface CropSuggestion {
   sowableNow: boolean;
   /** 0–100. How well it suits this field right now. */
   fit: number;
-  /** Null when Agmarknet does not quote this crop. */
+  /** Null when no mandi has quoted this crop recently enough to use. */
   pricePerQuintal: number | null;
+  /** The day the mandis behind that price reported. Null when there is none. */
+  priceAsOf: string | null;
   expectedYieldQuintals: number;
   estimatedRevenue: number | null;
   estimatedInputCost: number;
@@ -69,9 +72,16 @@ const MONTHS = [
   'July', 'August', 'September', 'October', 'November', 'December',
 ];
 
-/** Today's modal price per quintal for each crop Agmarknet quotes. */
-async function latestPrices(state: string | null): Promise<Map<string, number>> {
-  const prices = new Map<string, number>();
+/**
+ * The modal price per quintal for each crop, where one is recent enough.
+ *
+ * This used to take the newest row per crop with no date check, from mirrors
+ * that had stopped updating — so a figure from September arrived as today's
+ * rate and the app put a rupee estimate on it. `freshPrices` drops anything
+ * past the cutoff and takes the median across the mandis that reported, so a
+ * crop with nothing current says nothing rather than something wrong.
+ */
+async function latestPrices(state: string | null): Promise<Map<string, Quoted>> {
   let query = db
     .from('market_prices')
     .select('commodity, modal_price, arrival_date')
@@ -84,16 +94,10 @@ async function latestPrices(state: string | null): Promise<Map<string, number>> 
     // A ranking without prices is still worth having; it orders on suitability
     // and says the money is unknown.
     logger.warn('Prices unavailable for recommendations', { error: error.message });
-    return prices;
+    return new Map();
   }
 
-  for (const row of (data ?? []) as { commodity: string; modal_price: number | null }[]) {
-    const key = row.commodity?.toLowerCase();
-    if (!key || row.modal_price === null) continue;
-    // Newest first, so the first price seen for a commodity is the current one.
-    if (!prices.has(key)) prices.set(key, Number(row.modal_price));
-  }
-  return prices;
+  return freshPrices((data ?? []) as PriceRow[]);
 }
 
 /**
@@ -193,12 +197,13 @@ export const recommendService = {
     const scored = profiles.map((profile) => {
       const season = scoreSeason(profile, month);
       const soilFactor = scoreSoil(profile, soil);
-      const price = profile.mandi_commodity
+      const quote = profile.mandi_commodity
         ? (prices.get(profile.mandi_commodity.toLowerCase()) ?? null)
         : null;
+      const price = quote?.price ?? null;
       const revenue = price === null ? null : Math.round(price * Number(profile.yield_q_per_acre));
       const profit = revenue === null ? null : revenue - profile.input_cost_acre;
-      return { profile, season, soilFactor, price, revenue, profit };
+      return { profile, season, soilFactor, price, priceAsOf: quote?.asOf ?? null, revenue, profit };
     });
 
     const profits = scored.map((s) => s.profit).filter((p): p is number => p !== null);
@@ -230,6 +235,7 @@ export const recommendService = {
             }) * 100,
           ),
           pricePerQuintal: s.price,
+          priceAsOf: s.priceAsOf,
           expectedYieldQuintals: Number(s.profile.yield_q_per_acre),
           estimatedRevenue: s.revenue,
           estimatedInputCost: s.profile.input_cost_acre,
@@ -320,9 +326,10 @@ export const recommendService = {
       const water = scoreWater(profile, seasonRainfallMm);
       const temperature = scoreTemperature(profile, meanTempC);
 
-      const price = profile.mandi_commodity
+      const quote = profile.mandi_commodity
         ? (prices.get(profile.mandi_commodity.toLowerCase()) ?? null)
         : null;
+      const price = quote?.price ?? null;
       const yieldQuintals = Number(profile.yield_q_per_acre) * areaAcres;
       const inputCost = Math.round(profile.input_cost_acre * areaAcres);
       const revenue = price === null ? null : Math.round(price * yieldQuintals);
@@ -335,6 +342,7 @@ export const recommendService = {
         water,
         temperature,
         price,
+        priceAsOf: quote?.asOf ?? null,
         yieldQuintals,
         inputCost,
         revenue,
@@ -380,6 +388,7 @@ export const recommendService = {
             }) * 100,
           ),
           pricePerQuintal: s.price,
+          priceAsOf: s.priceAsOf,
           expectedYieldQuintals: Math.round(s.yieldQuintals * 10) / 10,
           estimatedRevenue: s.revenue,
           estimatedInputCost: s.inputCost,

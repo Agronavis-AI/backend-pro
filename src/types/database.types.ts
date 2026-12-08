@@ -2,7 +2,7 @@
 
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
-export type Language = 'en' | 'hi' | 'mr' | 'pa' | 'gu' | 'te' | 'kn';
+export type Language = 'en' | 'hi' | 'bn' | 'mr' | 'pa' | 'gu' | 'te' | 'kn';
 export type IrrigationType = 'drip' | 'sprinkler' | 'flood' | 'furrow' | 'rainfed';
 export type SoilType =
   | 'alluvial'

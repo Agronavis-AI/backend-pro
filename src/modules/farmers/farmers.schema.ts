@@ -2,7 +2,15 @@ import { z } from 'zod';
 import { boundedArray } from '../../shared/boundedArray';
 import { ALERT_CATEGORIES } from '../notifications/alert-categories';
 
-export const languageSchema = z.enum(['en', 'hi', 'mr', 'pa', 'gu', 'te', 'kn']);
+/*
+ * Every language the app offers, Bengali included.
+ *
+ * `bn` was missing while the app listed বাংলা in its picker, so choosing it
+ * was rejected with a 400 the app never showed — the farmer tapped Bengali,
+ * nothing happened, and nothing said why. West Bengal is one of the states
+ * this app is for.
+ */
+export const languageSchema = z.enum(['en', 'hi', 'bn', 'mr', 'pa', 'gu', 'te', 'kn']);
 export const irrigationSchema = z.enum(['drip', 'sprinkler', 'flood', 'furrow', 'rainfed']);
 export const soilSchema = z.enum([
   'alluvial',
