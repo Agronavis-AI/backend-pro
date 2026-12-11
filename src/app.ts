@@ -25,6 +25,7 @@ import { soilRoutes } from './modules/soil/soil.routes';
 import { storageRoutes } from './modules/storage/storage.routes';
 import { taskRoutes } from './modules/tasks/tasks.routes';
 import { weatherRoutes } from './modules/weather/weather.routes';
+import { appVersionRoutes } from './modules/app-version/app-version.routes';
 import { webRoutes } from './modules/web/web.routes';
 
 export function createApp(): Application {
@@ -128,6 +129,18 @@ export function createApp(): Application {
    * deploy separately — the paths have to keep working through the switch.
    * `/api/v1/*` is where they belong alongside everything else.
    */
+  /*
+   * Public, and before anything that authenticates.
+   *
+   * An app this API has outgrown may not be able to sign in at all — a
+   * changed token shape, a dropped field — and a gate behind `requireAuth`
+   * cannot tell such a build why nothing works. It also answers at both the
+   * versioned path and the bare one, because the build that most needs to
+   * ask is the old one that may not know the prefix.
+   */
+  app.use(`${prefix}/app-version`, appVersionRoutes);
+  app.use('/app-version', appVersionRoutes);
+
   app.use(`${prefix}/web`, webRoutes);
   app.use('/api', webRoutes);
 

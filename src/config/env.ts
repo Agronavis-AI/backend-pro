@@ -43,6 +43,23 @@ const envSchema = z
     API_VERSION: z.string().default('v1'),
     LOG_LEVEL: z.enum(['error', 'warn', 'info', 'http', 'debug']).default('info'),
 
+    /*
+     * Which app builds this API still works with.
+     *
+     * Environment rather than code, so shutting out a build that can no
+     * longer talk to us is a dashboard change and a restart — not a deploy
+     * and a wait, at the moment it is most needed.
+     *
+     * Empty by default, and the app reads empty as "carry on". That is the
+     * safe direction: the cost of letting an old build through for an hour
+     * is a farmer seeing one odd screen, and the cost of a wrong minimum is
+     * every farmer locked out of an app that otherwise works offline.
+     */
+    APP_MIN_SUPPORTED_VERSION: z.string().default(''),
+    APP_LATEST_VERSION: z.string().default(''),
+    APP_UPDATE_MESSAGE: z.string().default(''),
+    APP_STORE_URL_IOS: z.string().default(''),
+
     ALLOWED_ORIGINS: z.string().default('http://localhost:8081'),
     RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(900_000),
     RATE_LIMIT_MAX: z.coerce.number().int().positive().default(300),
