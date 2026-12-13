@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agronavis.in/schemas/field-record-w2.v1.json",
+  "title": "Agronavis W2 Field Record",
+  "description": "Agreed PII-free field-record contract between the field-records app / Web3 intern and the EO carbon pipeline (W2). Uses field_id only; never farmer names, phone numbers, or Aadhaar numbers.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "field_id",
+    "season",
+    "crop",
+    "water_regime",
+    "recorded_at"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "w2.v1"
+    },
+    "field_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "UUID matching farm_fields.id"
+    },
+    "season": {
+      "type": "string",
+      "pattern": "^[0-9]{4}(_[0-9]{2})?_(kharif|rabi)$",
+      "description": "Season label, e.g. 2024_kharif or 2024_25_rabi"
+    },
+    "crop": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Crop name, e.g. rice"
+    },
+    "variety": {
+      "type": ["string", "null"]
+    },
+    "water_regime": {
+      "type": "string",
+      "enum": ["continuous", "single_aeration", "multiple_aeration"],
+      "description": "Reported rice water management regime per BEE BM AG04.002"
+    },
+    "transplanting_date": {
+      "type": ["string", "null"],
+      "format": "date"
+    },
+    "harvest_date": {
+      "type": ["string", "null"],
+      "format": "date"
+    },
+    "drainage_events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["start_date", "end_date"],
+        "properties": {
+          "start_date": { "type": "string", "format": "date" },
+          "end_date": { "type": "string", "format": "date" },
+          "source": {
+            "type": "string",
+            "enum": ["farmer_log", "field_agent", "sensor"]
+          }
+        }
+      }
+    },
+    "organic_amendment_type": {
+      "type": ["string", "null"],
+      "enum": ["none", "straw_short", "straw_long", "compost", "farmyard_manure", "green_manure", null]
+    },
+    "organic_amendment_t_per_ha": {
+      "type": ["number", "null"],
+      "minimum": 0
+    },
+    "yield_kg": {
+      "type": ["number", "null"],
+      "minimum": 0
+    },
+    "recorded_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

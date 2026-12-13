@@ -6,6 +6,7 @@ import argparse
 from pathlib import Path
 from typing import Sequence
 
+from .dataset import build_dataset_v1
 from .geometry import load_fields_geojson
 from .series import fetch_field_series, write_series
 
@@ -36,6 +37,19 @@ def build_parser() -> argparse.ArgumentParser:
     fetch.add_argument("--out-dir", default="eo-pipeline/data/series", help="Output directory")
     fetch.add_argument("--skip-s1", action="store_true", help="Skip Sentinel-1 CDSE fetch")
     fetch.add_argument("--skip-s2", action="store_true", help="Skip Sentinel-2 Earth Search fetch")
+
+    ds = sub.add_parser(
+        "dataset-v1",
+        help="Build frozen Dataset v1 with radar flags, NDVI phenology, Data Card, and SHA-256 hashes",
+    )
+    ds.add_argument("--fields", required=True, help="Path to W1 GeoJSON FeatureCollection")
+    ds.add_argument("--series-dir", required=True, help="Directory holding B1 field CSV/Parquet files")
+    ds.add_argument(
+        "--config",
+        default="eo-pipeline/config/thresholds.toml",
+        help="Path to thresholds.toml config file",
+    )
+    ds.add_argument("--out-dir", default="eo-pipeline/dist/v1", help="Frozen Dataset v1 output directory")
     return parser
 
 
@@ -65,6 +79,19 @@ def main(argv: Sequence[str] | None = None) -> int:
             out_file = out_dir / f"{field.field_id}.{args.format}"
             written = write_series(rows, out_file, fmt=args.format)
             print(f"{field.field_id}: wrote {len(rows)} rows -> {written}")
+        return 0
+
+    if args.command == "dataset-v1":
+        manifest = build_dataset_v1(
+            fields_geojson=args.fields,
+            series_dir=args.series_dir,
+            config_path=args.config,
+            out_dir=args.out_dir,
+        )
+        print(
+            f"Dataset v1 frozen: {manifest['fields_count']} fields, "
+            f"{manifest['seasons_count']} seasons, {manifest['passes_count']} passes -> {args.out_dir}"
+        )
         return 0
 
     return 1

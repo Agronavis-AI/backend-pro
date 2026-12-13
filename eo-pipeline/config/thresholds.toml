@@ -1,0 +1,36 @@
+# Radar & greenness thresholds for Agronavis Rice Carbon MRV (Dataset v1).
+# Update values here when Karan provides calibrated regional thresholds;
+# no pipeline code edits are required.
+
+[radar]
+# Sentinel-1 backscatter (dB) thresholds for standing water vs. drained soil.
+# Standing water causes specular reflection -> low VV and VH backscatter.
+flooded_vv_max_db = -14.0
+flooded_vh_max_db = -21.0
+drained_vv_min_db = -11.5
+drained_vh_min_db = -18.5
+# When true, both VV and VH must satisfy the condition to flag flooded/drained;
+# when false, VH alone is sufficient when VV is within transitional range.
+require_both_polarizations = true
+# Minimum valid 10 m pixels inside field polygon to trust a pass flag.
+min_pixel_count = 4
+
+[phenology]
+# Sentinel-2 NDVI thresholds for rice transplanting and harvest estimation.
+flooded_ndvi_max = 0.28
+canopy_ndvi_min = 0.45
+harvest_ndvi_drop = 0.20
+harvest_ndvi_max = 0.35
+min_season_days = 60
+
+[seasons]
+# Inclusive start/end months (1..12).
+kharif_start_month = 6
+kharif_end_month = 11
+# Rabi / Boro spans Dec (12) through May (5) of the following year.
+rabi_start_month = 12
+rabi_end_month = 5
+
+[quality]
+# Seasons with fewer than this many valid Sentinel-1 passes are flagged as gaps.
+min_radar_passes_per_season = 6
