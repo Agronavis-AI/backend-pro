@@ -6,6 +6,8 @@ import { assertOwnsFarm, assertOwnsField } from '../../shared/ownership';
 import { db } from '../../config/supabase';
 import { satelliteService } from './satellite.service';
 import { ndviService } from './ndvi.service';
+import { sentinel1Service } from './sentinel1.service';
+import { fieldRecordService } from './fieldRecord.service';
 import { heatmapDataUri } from './heatmap';
 
 /** Centre of a field the caller owns, or null when it has no boundary yet. */
@@ -90,5 +92,29 @@ export const satelliteController = {
 
     const days = Math.min(90, Math.max(7, Number(req.query.days) || 30));
     ok(res, { ...(await satelliteService.passesFor(lat, lon, days)), mapped: true });
+  },
+
+  /** Sentinel-1 radar water-management & drainage events for a field (B4). */
+  async drainage(req: Request, res: Response) {
+    const fieldId = req.params.fieldId!;
+    await assertOwnsField(farmerId(req), fieldId);
+    const limit = Math.min(60, Math.max(1, Number(req.query.limit) || 24));
+    ok(res, await sentinel1Service.storedDrainageFor(fieldId, limit));
+  },
+
+  /** Partner-field Sentinel-1 monitoring feed JSON (B4). */
+  async partnerMonitoring(req: Request, res: Response) {
+    ok(res, await sentinel1Service.partnerMonitoringFeed(farmerId(req)));
+  },
+
+  /** List W2 field-records for a field. */
+  async listFieldRecords(req: Request, res: Response) {
+    const records = await fieldRecordService.listForField(farmerId(req), req.params.fieldId!);
+    ok(res, records, { count: records.length });
+  },
+
+  /** Save or update a W2 field-record log for a field & season. */
+  async upsertFieldRecord(req: Request, res: Response) {
+    ok(res, await fieldRecordService.upsert(farmerId(req), req.body));
   },
 };

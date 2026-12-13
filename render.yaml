@@ -46,6 +46,10 @@ services:
         sync: false
       - key: TOTP_ENCRYPTION_KEY
         sync: false
+      - key: CDSE_CLIENT_ID
+        sync: false
+      - key: CDSE_CLIENT_SECRET
+        sync: false
 
       # The website: contact, demo, newsletter, careers, account deletion.
       # Leave these unset and those routes answer 503 with an address to

@@ -30,6 +30,7 @@
     "sync:fires": "tsx src/jobs/fires.cli.ts",
     "sync:mandi": "tsx src/jobs/mandi.cli.ts",
     "sync:ndvi": "tsx src/jobs/ndvi.cli.ts",
+    "sync:s1": "tsx src/jobs/sentinel1.cli.ts",
     "sync:soil": "tsx src/jobs/soil.cli.ts",
     "test": "jest --runInBand --passWithNoTests",
     "test:watch": "jest --watch",

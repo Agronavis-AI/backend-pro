@@ -6,6 +6,7 @@ import { runFertiliserCropSync } from './fertiliser.job';
 import { runMandiMirrorSync } from './mandi.job';
 import { runFirePoll } from './fires.job';
 import { runNdviSync } from './ndvi.job';
+import { runSentinel1Sync } from './sentinel1.job';
 import { runMarketPoll } from './market.job';
 import { runSoilSync } from './soil.job';
 import { runWeatherPoll } from './weather.job';
@@ -48,6 +49,7 @@ export function startJobs(): void {
   tasks.push(cron.schedule(env.MANDI_MIRROR_CRON, guarded('Mandi mirror', runMandiMirrorSync)));
   tasks.push(cron.schedule(env.FIRE_POLL_CRON, guarded('Fire poll', runFirePoll)));
   tasks.push(cron.schedule(env.NDVI_SYNC_CRON, guarded('NDVI sync', runNdviSync)));
+  tasks.push(cron.schedule(env.S1_SYNC_CRON, guarded('Sentinel-1 sync', runSentinel1Sync)));
 
   logger.info('Background jobs scheduled', {
     weather: env.WEATHER_POLL_CRON,
@@ -57,6 +59,8 @@ export function startJobs(): void {
     fertiliser: env.FERTILISER_SYNC_CRON,
     mandiMirror: env.MANDI_MIRROR_CRON,
     firePoll: env.FIRE_POLL_CRON,
+    ndvi: env.NDVI_SYNC_CRON,
+    sentinel1: env.S1_SYNC_CRON,
   });
 }
 
@@ -70,6 +74,7 @@ export {
   runFertiliserCropSync,
   runMandiMirrorSync,
   runMarketPoll,
+  runSentinel1Sync,
   runSoilSync,
   runWeatherPoll,
 };

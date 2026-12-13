@@ -131,6 +131,17 @@ const envSchema = z
     // Sentinel-2 revisits every five days; daily catches every pass with room
     // to spare, and each field costs about forty seconds.
     NDVI_SYNC_CRON: z.string().default('0 5 * * *'),
+    // Sentinel-1 monitoring runs every 12 hours so every new pass appears within 24 hours.
+    S1_SYNC_CRON: z.string().default('0 */12 * * *'),
+    CDSE_CLIENT_ID: z.string().optional(),
+    CDSE_CLIENT_SECRET: z.string().optional(),
+    CDSE_USERNAME: z.string().optional(),
+    CDSE_PASSWORD: z.string().optional(),
+    S1_FLOODED_VV_MAX_DB: z.coerce.number().default(-14.0),
+    S1_FLOODED_VH_MAX_DB: z.coerce.number().default(-21.0),
+    S1_DRAINED_VV_MIN_DB: z.coerce.number().default(-11.5),
+    S1_DRAINED_VH_MIN_DB: z.coerce.number().default(-18.5),
+    S1_MIN_PIXELS: z.coerce.number().int().positive().default(4),
   })
   .transform((raw) => ({
     ...raw,

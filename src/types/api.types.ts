@@ -762,3 +762,88 @@ export interface NdviReport {
    */
   bounds: [number, number][] | null;
 }
+
+/** One Sentinel-1 radar measurement and water-state flag for a field. */
+export interface Sentinel1Reading {
+  date: string;
+  vvDb: number;
+  vhDb: number;
+  vhVvDb: number;
+  waterFlag: 'flooded' | 'drained' | 'transitional' | 'low_pixel_count';
+  drainageEvent: boolean;
+  pixels: number;
+  sceneId: string;
+  orbitDirection: string | null;
+}
+
+/** Drainage monitoring JSON served by backend-pro for a field (B4). */
+export interface DrainageReport {
+  fieldId: string;
+  available: boolean;
+  latest: Sentinel1Reading | null;
+  drainageEvents: Sentinel1Reading[];
+  history: Sentinel1Reading[];
+  attribution: string;
+}
+
+/** Partner-field monitoring summary (PII-free: fieldId, area, district only). */
+export interface PartnerFieldMonitoringItem {
+  fieldId: string;
+  areaAcres: number;
+  district: string | null;
+  state: string | null;
+  latest: Sentinel1Reading | null;
+  drainageEventCount: number;
+}
+
+export interface PartnerMonitoringFeed {
+  generatedAt: string;
+  available: boolean;
+  fields: PartnerFieldMonitoringItem[];
+  attribution: string;
+}
+
+/** Agreed W2 field-record log payload (no farmer PII). */
+export interface FieldRecord {
+  id: string;
+  fieldId: string;
+  season: string;
+  crop: string;
+  variety: string | null;
+  waterRegime: 'continuous' | 'single_aeration' | 'multiple_aeration';
+  transplantingDate: string | null;
+  harvestDate: string | null;
+  drainageEvents: { startDate: string; endDate: string; source?: 'farmer_log' | 'field_agent' | 'sensor' }[];
+  organicAmendmentType:
+    | 'none'
+    | 'straw_short'
+    | 'straw_long'
+    | 'compost'
+    | 'farmyard_manure'
+    | 'green_manure'
+    | null;
+  organicAmendmentTPerHa: number | null;
+  yieldKg: number | null;
+  recordedAt: string;
+}
+
+export interface UpsertFieldRecordPayload {
+  fieldId: string;
+  season: string;
+  crop: string;
+  variety?: string | null;
+  waterRegime: 'continuous' | 'single_aeration' | 'multiple_aeration';
+  transplantingDate?: string | null;
+  harvestDate?: string | null;
+  drainageEvents?: { startDate: string; endDate: string; source?: 'farmer_log' | 'field_agent' | 'sensor' }[];
+  organicAmendmentType?:
+    | 'none'
+    | 'straw_short'
+    | 'straw_long'
+    | 'compost'
+    | 'farmyard_manure'
+    | 'green_manure'
+    | null;
+  organicAmendmentTPerHa?: number | null;
+  yieldKg?: number | null;
+}
