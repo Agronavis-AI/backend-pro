@@ -38,7 +38,8 @@ export interface Quoted {
 function daysBetween(from: string, to: Date): number | null {
   const date = new Date(`${from}T00:00:00Z`);
   if (Number.isNaN(date.getTime())) return null;
-  const midnight = Date.UTC(to.getUTCFullYear(), to.getUTCMonth(), to.getUTCDate());
+  const indiaNow = new Date(to.getTime() + 330 * 60_000);
+  const midnight = Date.UTC(indiaNow.getUTCFullYear(), indiaNow.getUTCMonth(), indiaNow.getUTCDate());
   return Math.floor((midnight - date.getTime()) / 86_400_000);
 }
 

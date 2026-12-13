@@ -128,6 +128,14 @@ export interface DistrictCalendarReference {
   }[];
 }
 
+export interface StateMargins {
+  state: string;
+  fetchedAt: string;
+  profiles: number;
+  eligibleProfiles: number;
+  crops: { crop: string; margin: number; price: number; date: string; yieldPerAcre: number; costPerAcre: number; days: number }[];
+}
+
 export interface CalendarCoverage {
   references?: Record<string, DistrictCalendarReference>;
   /** Older servers and persisted reports predate district releases. */
@@ -419,6 +427,8 @@ export interface ForecastDay {
  * computed here by FAO-56 Penman-Monteith from the five measured fields.
  */
 export interface SolarDay {
+  observationId?: string;
+  sourceFetchedAt?: string;
   date: string;
   /** All-sky shortwave downward irradiance, MJ/m²/day. */
   solarRadiation: number;

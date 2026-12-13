@@ -1,0 +1,24 @@
+# Deploy this blueprint as a separate Render Background Worker only after
+# migration 0036 is applied and both Redis instances are provisioned.
+services:
+  - type: worker
+    name: agronavis-power-worker
+    runtime: node
+    plan: starter
+    region: singapore
+    buildCommand: npm ci --include=dev && npm run build && npm prune --omit=dev
+    startCommand: npm run worker:power
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: APP_ENV
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: WEATHER_QUEUE_REDIS_URL
+        sync: false
+      - key: WEATHER_CACHE_REDIS_URL
+        sync: false

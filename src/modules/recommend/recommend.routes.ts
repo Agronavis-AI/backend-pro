@@ -6,6 +6,7 @@ import { readLimiter, writeLimiter } from '../../middleware/rate-limit.middlewar
 import { validate } from '../../middleware/validate.middleware';
 import { fieldCalendar, saveIrrigation } from './calendar.service';
 import { ok, handler } from '../../shared/http';
+import { stateMargins } from './stateMargins';
 import { recommendController } from './recommend.controller';
 
 const fieldParamSchema = z.object({ fieldId: z.string().uuid() });
@@ -16,10 +17,15 @@ export const recommendRoutes = Router();
 recommendRoutes.use(requireAuth);
 recommendRoutes.use(requireTwoFactor);
 
+const stateCodeQuery = z.object({ stateCode: z.coerce.number().int().positive().max(99) });
+recommendRoutes.get('/state/margins', readLimiter, validate(stateCodeQuery, 'query'), handler(async (req, res) => {
+  ok(res, await stateMargins(Number(req.query.stateCode)));
+}));
+
 recommendRoutes.get(
   '/coverage',
   readLimiter,
-  validate(z.object({ stateCode: z.coerce.number().int().positive().max(99) }), 'query'),
+  validate(stateCodeQuery, 'query'),
   handler(recommendController.coverage),
 );
 

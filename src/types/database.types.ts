@@ -519,6 +519,7 @@ type Timestamps = 'created_at' | 'updated_at';
 export interface Database {
   public: {
     Tables: {
+      power_work: Table<{latitude:number;longitude:number;day:string;created_at:string},'created_at'>;
       farmers: Table<
         FarmerRow,
         | Timestamps
@@ -743,6 +744,10 @@ export interface Database {
       };
     };
     Functions: {
+      power_next_work: {Args:{p_limit:number};Returns:{latitude:number;longitude:number;day:string}[]};
+      power_history: {Args:{p_lat:number;p_lon:number;p_start:string;p_end:string};Returns:import('./api.types').SolarDay[]};
+      power_record: {Args:{p_lat:number;p_lon:number;p_day:string;p_fetched:string;p_metadata:Json;p_raw:Json;p_reading:Json};Returns:undefined};
+      power_schedule: {Args:{p_end:string};Returns:undefined};
       crop_calendar_scoped: {
         Args: { p_state: number; p_district: number };
         Returns: import('./api.types').CalendarCoverage;

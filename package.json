@@ -24,6 +24,7 @@
     "lint:fix": "biome lint --write src tests",
     "seed:diseases": "tsx src/jobs/diseases.cli.ts",
     "start": "node dist/server.js",
+    "worker:power": "node dist/jobs/power.worker.js",
     "sync:catalogue": "tsx src/jobs/catalogue.cli.ts",
     "sync:fertiliser": "tsx src/jobs/fertiliser.cli.ts",
     "sync:fires": "tsx src/jobs/fires.cli.ts",
@@ -38,6 +39,7 @@
   "dependencies": {
     "@supabase/supabase-js": "^2.48.1",
     "axios": "^1.7.9",
+    "bullmq": "^5.81.6",
     "compression": "^1.7.5",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
@@ -45,6 +47,7 @@
     "express-rate-limit": "^7.5.0",
     "geotiff": "^3.0.5",
     "helmet": "^8.0.0",
+    "ioredis": "^5.11.1",
     "jose": "^5.9.6",
     "morgan": "^1.10.0",
     "multer": "^2.5.0",
