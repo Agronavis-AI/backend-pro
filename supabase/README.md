@@ -80,3 +80,25 @@ soil alone and shows no price.
 
 The API holds the service-role key and bypasses all of it, which is why no
 route outside `modules/web` may be mounted without `requireAuth`.
+
+## District calendar releases
+
+Migration 0034 starts with coverage closed in every location. The database owner manages release settings. The API service reads them. A release makes current reviewed editions visible on the coverage map. Field planting decisions have their own resolver.
+
+Use a state and district LGD code for a pilot. For example, this enables Supaul (223) in Bihar (10) when Bihar has no statewide pause.
+
+```sql
+INSERT INTO public.crop_calendar_releases (state_lgd, district_lgd, enabled)
+VALUES (10, 223, true)
+ON CONFLICT (state_lgd, district_lgd) DO UPDATE SET enabled = EXCLUDED.enabled;
+```
+
+District code 0 sets the statewide default. A statewide `false` immediately suppresses all district releases on the next server read. A statewide `true` opens all districts except explicitly paused ones. Deleting the statewide setting restores district pilots. Deleting a district setting restores inheritance. These operations preserve calendar editions and their review history.
+
+## Signed field calendars
+
+Apply migrations 0034 and 0035 before deploying the updated API. The field calendar and fertiliser routes read the new schema. Migration 0035 also backfills the reference profile of existing plantings. An unknown scheme, a state mismatch or an ambiguous profile leaves the planting unlinked.
+
+Provision an Ed25519 pair in your deployment secret store. Give the API the private key as base64 PKCS#8 DER in `CALENDAR_SIGNING_KEY` and its identifier in `CALENDAR_KEY_ID`. Set `EXPO_PUBLIC_CALENDAR_KEYS` in the app build to a JSON object mapping identifiers to base64 raw 32-byte public keys. Rebuild the native app for the SQLite module. For planned rotation, distribute the new public key alongside the old one before switching the API signer. Retire the previous public key after its issued results expire and clients have updated.
+
+Field results expire at the next midnight in Asia/Kolkata. Online field screens refresh on foreground, reconnect and once per minute while active. The mobile cache replaces the signed snapshot for each account, field and crop/variety selection. The signed field revision, rule versions and concrete season and operation travel with it.

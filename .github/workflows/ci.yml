@@ -61,3 +61,32 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+
+  calendar:
+    name: Calendar PostgreSQL regressions
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: calendar_test
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd pg_isready --health-interval 2s --health-timeout 3s --health-retries 15
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: calendar_test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply calendar migrations and run SQL regressions
+        env:
+          PGPORT: ${{ job.services.postgres.ports[5432] }}
+        run: |
+          psql -X -v ON_ERROR_STOP=1 \
+            -c 'CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role BYPASSRLS' \
+            -f supabase/migrations/0033_crop_calendar_coverage.sql \
+            -f supabase/migrations/0034_crop_calendar_releases.sql \
+            -f tests/sql/calendar-coverage.sql -f tests/sql/calendar-releases.sql -f tests/sql/planting-profile.sql

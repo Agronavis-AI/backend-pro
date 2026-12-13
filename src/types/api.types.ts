@@ -71,6 +71,55 @@ export interface FarmerProfile {
 export type AlertCategory = 'weather_alert' | 'irrigation' | 'pest_control';
 export type AlertPreferences = Record<AlertCategory, boolean>;
 
+export interface DistrictCalendarRule {
+  id: string;
+  version: number;
+  districtCode: number;
+  crop: string;
+  season: string;
+  operation: 'Direct sowing' | 'Raise nursery' | 'Transplant' | 'Plant';
+  windowStart: string;
+  windowEnd: string;
+  irrigation: 'Irrigated' | 'Rainfed' | null;
+  variety: string | null;
+  source: string;
+  sourceUrl: string;
+  sourceLocator: string;
+  reviewedBy: string;
+  reviewedOn: string;
+  reviewExpiresOn: string;
+}
+
+export interface CalendarChoice { crop?: string; variety?: string }
+export interface CalendarDecision {
+  status: 'open' | 'closed' | 'irrigation' | 'variety' | 'unverified' | 'conflict';
+  reason: string;
+  rules: DistrictCalendarRule[];
+}
+export interface FieldCalendar {
+  schema: 1;
+  fieldRevision: string;
+  accountId: string;
+  fieldId: string;
+  state: string | null;
+  district: string | null;
+  irrigated: boolean | null;
+  choice: CalendarChoice;
+  fetchedAt: string;
+  expiresAt: string;
+  reviewDueSoon: boolean;
+  decisions: CalendarDecision[];
+}
+export interface SignedCalendar { keyId: string; payload: string; signature: string }
+
+export interface CalendarCoverage {
+  /** Older servers and persisted reports predate district releases. */
+  release?: { defaultEnabled: boolean; districts: Record<string, boolean> };
+  stateCode: number;
+  fetchedAt: string;
+  rules: DistrictCalendarRule[];
+}
+
 export interface UpdateFarmerPayload {
   alertPreferences?: AlertPreferences;
   fullName?: string;
@@ -104,6 +153,8 @@ export interface Farm {
 }
 
 export interface FarmField {
+  calendarRevision?: string;
+  irrigated?: boolean | null;
   id: string;
   farmId: string;
   name: string;

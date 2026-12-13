@@ -1,10 +1,11 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { requireAuth } from '../../middleware/auth.middleware';
+import { requireAuth, farmerId } from '../../middleware/auth.middleware';
 import { requireTwoFactor } from '../../middleware/two-factor.middleware';
-import { readLimiter } from '../../middleware/rate-limit.middleware';
+import { readLimiter, writeLimiter } from '../../middleware/rate-limit.middleware';
 import { validate } from '../../middleware/validate.middleware';
-import { handler } from '../../shared/http';
+import { fieldCalendar, saveIrrigation } from './calendar.service';
+import { ok, handler } from '../../shared/http';
 import { recommendController } from './recommend.controller';
 
 const fieldParamSchema = z.object({ fieldId: z.string().uuid() });
@@ -15,7 +16,14 @@ export const recommendRoutes = Router();
 recommendRoutes.use(requireAuth);
 recommendRoutes.use(requireTwoFactor);
 
-// The browse map: what suits a state, with no field behind it.
+recommendRoutes.get(
+  '/coverage',
+  readLimiter,
+  validate(z.object({ stateCode: z.coerce.number().int().positive().max(99) }), 'query'),
+  handler(recommendController.coverage),
+);
+
+// Compatibility for installed clients that expect the state response shape.
 recommendRoutes.get(
   '/state',
   readLimiter,
@@ -29,3 +37,18 @@ recommendRoutes.get(
   validate(fieldParamSchema, 'params'),
   handler(recommendController.forField),
 );
+
+const calendarQuery = z.object({
+  crop: z.string().trim().min(1).max(120).optional(),
+  variety: z.string().trim().min(1).max(200).optional(),
+}).refine(q => !q.variety || !!q.crop, 'A variety requires its crop');
+
+recommendRoutes.get('/field/:fieldId/calendar', readLimiter, validate(fieldParamSchema, 'params'),
+  validate(calendarQuery, 'query'), handler(async (req, res) => {
+    res.set('Cache-Control', 'private, no-store');
+    ok(res, await fieldCalendar(farmerId(req), req.params.fieldId!, req.query));
+  }));
+recommendRoutes.patch('/field/:fieldId/irrigation', writeLimiter, validate(fieldParamSchema, 'params'),
+  validate(z.object({ irrigated: z.boolean() })), handler(async (req, res) => {
+    ok(res, await saveIrrigation(farmerId(req), req.params.fieldId!, req.body.irrigated));
+  }));

@@ -1,10 +1,11 @@
 import { Router } from 'express';
 import multer from 'multer';
-import { requireAuth } from '../../middleware/auth.middleware';
+import { requireAuth, farmerId } from '../../middleware/auth.middleware';
 import { inferenceLimiter, standardLimiter } from '../../middleware/rate-limit.middleware';
 import { requireTwoFactor } from '../../middleware/two-factor.middleware';
 import { validate } from '../../middleware/validate.middleware';
-import { handler } from '../../shared/http';
+import { plantingFertiliser } from './plantingFertiliser';
+import { handler, ok } from '../../shared/http';
 import { cropsController } from './crops.controller';
 import { eligibleCropsSchema,
   classKeyParamSchema,
@@ -54,3 +55,7 @@ cropRoutes.patch(
   handler(cropsController.update),
 );
 cropRoutes.delete('/:id', validate(idParamSchema, 'params'), handler(cropsController.remove));
+
+cropRoutes.get('/:id/fertiliser', validate(idParamSchema, 'params'), handler(async (req, res) => {
+  ok(res, await plantingFertiliser(farmerId(req), req.params.id!));
+}));

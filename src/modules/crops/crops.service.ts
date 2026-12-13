@@ -167,6 +167,7 @@ export const cropsService = {
   ): Promise<Crop> {
     const update: Partial<CropRow> = {};
     if (patch.name !== undefined) update.name = patch.name;
+    if (patch.shcCropId !== undefined) update.shc_crop_id = patch.shcCropId;
     if (patch.variety !== undefined) update.variety = patch.variety;
     if (patch.category !== undefined) update.category = patch.category;
     if (patch.sownDate !== undefined) update.sown_date = patch.sownDate;

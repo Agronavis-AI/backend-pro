@@ -79,6 +79,7 @@ export type FarmRow = {
 };
 
 export type FarmFieldRow = {
+  irrigated?: boolean | null;
   id: string;
   farm_id: string;
   name: string;
@@ -95,6 +96,7 @@ export type FarmFieldRow = {
 };
 
 export type CropRow = {
+  fertiliser_profile_crop?: string | null;
   shc_crop_id: string | null;
   duration_days: number | null;
   id: string;
@@ -741,6 +743,14 @@ export interface Database {
       };
     };
     Functions: {
+      crop_calendar_scoped: {
+        Args: { p_state: number; p_district: number };
+        Returns: import('./api.types').CalendarCoverage;
+      };
+      crop_calendar_coverage: {
+        Args: { p_state: number };
+        Returns: import('./api.types').CalendarCoverage;
+      };
       /**
        * Derives NPK/pH for a field from district averages in
        * `regional_soil_data` and inserts the result into `soil_health_history`.
