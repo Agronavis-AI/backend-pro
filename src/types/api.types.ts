@@ -112,7 +112,24 @@ export interface FieldCalendar {
 }
 export interface SignedCalendar { keyId: string; payload: string; signature: string }
 
+/** Historical source material for browsing and agronomic review. */
+export interface DistrictCalendarReference {
+  sourceTitle: string;
+  sourceDistrict: string;
+  sourceYear: number;
+  sourceUrl: string;
+  sourceLocator: string;
+  windows: {
+    crop: string;
+    season: string;
+    irrigation: string | null;
+    operation: string | null;
+    period: string;
+  }[];
+}
+
 export interface CalendarCoverage {
+  references?: Record<string, DistrictCalendarReference>;
   /** Older servers and persisted reports predate district releases. */
   release?: { defaultEnabled: boolean; districts: Record<string, boolean> };
   stateCode: number;

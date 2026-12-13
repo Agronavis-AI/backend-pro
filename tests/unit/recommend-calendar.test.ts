@@ -1,9 +1,10 @@
+import { districtFor, resolveCalendar } from '../../src/modules/recommend/fieldCalendar';
 import { recommendService } from '../../src/modules/recommend/recommend.service';
 import { db } from '../../src/config/supabase';
 import { soilService } from '../../src/modules/soil/soil.service';
 import { weatherService } from '../../src/modules/weather/weather.service';
 
-jest.mock('../../src/config/supabase', () => ({ db: { from: jest.fn() } }));
+jest.mock('../../src/config/supabase', () => ({ db: { from: jest.fn(), rpc: jest.fn() } }));
 jest.mock('../../src/modules/soil/soil.service', () => ({ soilService: { getForField: jest.fn() } }));
 jest.mock('../../src/modules/weather/weather.service', () => ({ weatherService: { getCurrent: jest.fn(), getBundle: jest.fn() } }));
 
@@ -52,4 +53,32 @@ it('does not publish a national rice window for a Bihar field in December', asyn
   } finally {
     jest.useRealTimers();
   }
+});
+
+it('serves local historical calendars only in West Bengal and keeps every reference outside the planting resolver', async () => {
+  const fetchedAt = '2026-12-13T03:00:00Z';
+  const data = { stateCode: 19, fetchedAt, release: { defaultEnabled: true, districts: {} }, rules: [] };
+  (db.rpc as jest.Mock).mockResolvedValueOnce({ data }).mockResolvedValueOnce({ data: { ...data, stateCode: 10 } });
+  const report = await recommendService.coverage(19);
+  const sources = Object.entries(report.references ?? {});
+  expect(sources).toHaveLength(16);
+  for (const [code, reference] of sources) {
+    const district = reference.sourceDistrict;
+    expect(districtFor('West Bengal', district)).toEqual({ stateCode: 19, districtCode: Number(code) });
+    expect(reference.sourceUrl).toMatch(/^https:\/\/www\.(icar-crida\.res\.in|atarikolkata\.org)\/.+#page=\d+$/);
+    expect(reference.windows.length).toBeGreaterThan(0);
+    for (const irrigated of [true, false, null]) {
+      const result = resolveCalendar({ accountId: 'a', fieldId: 'f', fieldRevision: 'r', state: 'West Bengal',
+        district, irrigated, choice: {} }, report);
+      expect(result.decisions).toEqual([]);
+    }
+  }
+  for (const district of ['Darjeeling', 'Jhargram', 'Kalimpong', 'Kolkata', 'Paschim Bardhaman', 'Purba Bardhaman', 'Paschim Medinipur']) {
+    expect(report.references?.[districtFor('West Bengal', district)!.districtCode]).toBeUndefined();
+  }
+  expect(report.references?.[314].windows).toContainEqual(expect.objectContaining({ crop: 'Potato', season: 'Late', period: '15 Dec–15 Jan', irrigation: null }));
+  expect(report.references?.[316].windows).toContainEqual(expect.objectContaining({ crop: 'Wheat', irrigation: 'Rainfed' }));
+  expect(report.references?.[310].windows).toContainEqual(expect.objectContaining({ crop: 'Wheat', irrigation: 'Irrigated' }));
+  expect(report.references?.[320].windows).toContainEqual(expect.objectContaining({ crop: 'Rice', season: 'Boro', operation: null }));
+  expect((await recommendService.coverage(10)).references).toBeUndefined();
 });

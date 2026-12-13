@@ -1,3 +1,5 @@
+import westBengalReferences from './westBengalCalendars.json';
+import type { CalendarCoverage } from '../../types/api.types';
 import { db } from '../../config/supabase';
 import { logger } from '../../config/logger';
 import { freshPrices, type PriceRow, type Quoted } from './freshPrices';
@@ -85,10 +87,10 @@ export interface StateRecommendation {
 }
 
 export const recommendService = {
-  async coverage(stateCode: number) {
+  async coverage(stateCode: number): Promise<CalendarCoverage> {
     const { data, error } = await db.rpc('crop_calendar_coverage', { p_state: stateCode });
     if (error) throw fromPostgrest(error, 'Load district calendar coverage');
-    return data;
+    return stateCode === 19 ? { ...data, references: westBengalReferences } : data;
   },
 
   async forState(state: string): Promise<StateRecommendation> {
