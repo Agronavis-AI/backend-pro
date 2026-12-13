@@ -18,6 +18,7 @@
     "db:stop": "supabase stop",
     "db:types": "supabase gen types typescript --linked --schema public > src/types/database.generated.ts",
     "dev": "tsx watch --clear-screen=false src/server.ts",
+    "export:fields": "tsx src/jobs/export-fields.cli.ts",
     "format": "biome format --write .",
     "format:check": "biome ci .",
     "lint": "biome lint src tests",

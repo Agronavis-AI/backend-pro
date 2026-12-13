@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "eo-pipeline"
+version = "0.1.0"
+description = "Agronavis Rice Carbon MRV — Sentinel-1/2 EO pipeline and BEE BM AG04.002 carbon engine"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "numpy>=1.26",
+  "requests>=2.31",
+]
+
+[project.optional-dependencies]
+geo = [
+  "rasterio>=1.3",
+  "pyproj>=3.6",
+  "pyarrow>=15.0",
+]
+dev = [
+  "pytest>=8.0",
+]
+
+[project.scripts]
+eo-pipeline = "eo_pipeline.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["eo_pipeline*"]

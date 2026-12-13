@@ -14,3 +14,12 @@ coverage/
 **/._*
 
 supabase/.temp/
+
+# EO Pipeline (Python)
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+eo-pipeline/data/
+eo-pipeline/dist/
+eo-pipeline/*.egg-info/
