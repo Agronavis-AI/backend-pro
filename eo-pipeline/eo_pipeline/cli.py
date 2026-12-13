@@ -6,6 +6,8 @@ import argparse
 from pathlib import Path
 from typing import Sequence
 
+from engine.runner import run_credit_suite
+
 from .dataset import build_dataset_v1
 from .geometry import load_fields_geojson
 from .series import fetch_field_series, write_series
@@ -50,6 +52,20 @@ def build_parser() -> argparse.ArgumentParser:
         help="Path to thresholds.toml config file",
     )
     ds.add_argument("--out-dir", default="eo-pipeline/dist/v1", help="Frozen Dataset v1 output directory")
+
+    eng = sub.add_parser(
+        "engine-run",
+        help="Run BEE BM AG04.002 credits across all 3 water regimes and factor sensitivity tables",
+    )
+    eng.add_argument("--seasons", required=True, help="Path to Dataset v1 seasons_v1.csv")
+    eng.add_argument(
+        "--factors",
+        default="eo-pipeline/config/factors.toml",
+        help="Path to factors.toml",
+    )
+    eng.add_argument("--field-records", default=None, help="Optional W2 field-records JSON file")
+    eng.add_argument("--salt", default=None, help="Record hash salt (defaults to CARBON_HASH_SALT env)")
+    eng.add_argument("--out-dir", default="eo-pipeline/dist/credits", help="Output directory for credit tables")
     return parser
 
 
@@ -91,6 +107,20 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(
             f"Dataset v1 frozen: {manifest['fields_count']} fields, "
             f"{manifest['seasons_count']} seasons, {manifest['passes_count']} passes -> {args.out_dir}"
+        )
+        return 0
+
+    if args.command == "engine-run":
+        manifest = run_credit_suite(
+            seasons_csv=args.seasons,
+            factors_path=args.factors,
+            out_dir=args.out_dir,
+            salt=args.salt,
+            field_records_path=args.field_records,
+        )
+        print(
+            f"BM AG04.002 complete: {manifest['credit_rows']} regime rows, "
+            f"{manifest['sensitivity_rows']} sensitivity rows -> {args.out_dir}"
         )
         return 0
 

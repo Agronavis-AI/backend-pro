@@ -27,4 +27,4 @@ dev = [
 eo-pipeline = "eo_pipeline.cli:main"
 
 [tool.setuptools.packages.find]
-include = ["eo_pipeline*"]
+include = ["eo_pipeline*", "engine*"]

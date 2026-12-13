@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agronavis.in/schemas/credit-record.v1.json",
+  "title": "BEE BM AG04.002 Carbon Credit Record",
+  "description": "Salted, PII-free carbon credit calculation record for one field-season and water regime.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "methodology",
+    "field_id",
+    "season",
+    "water_regime",
+    "area_ha",
+    "cultivation_days",
+    "baseline_tco2e",
+    "project_tco2e",
+    "gross_reduction_tco2e",
+    "net_credits_tco2e",
+    "record_hash",
+    "attribution"
+  ],
+  "properties": {
+    "methodology": { "type": "string" },
+    "field_id": { "type": "string" },
+    "season": { "type": "string" },
+    "district": { "type": ["string", "null"] },
+    "water_regime": {
+      "type": "string",
+      "enum": ["continuous", "single_aeration", "multiple_aeration"]
+    },
+    "area_ha": { "type": "number", "minimum": 0 },
+    "cultivation_days": { "type": "integer", "minimum": 1 },
+    "ef_c": { "type": "number", "minimum": 0 },
+    "sf_w": { "type": "number", "minimum": 0 },
+    "sf_p": { "type": "number", "minimum": 0 },
+    "sf_o": { "type": "number", "minimum": 0 },
+    "baseline_tco2e": { "type": "number", "minimum": 0 },
+    "project_tco2e": { "type": "number", "minimum": 0 },
+    "gross_reduction_tco2e": { "type": "number", "minimum": 0 },
+    "net_credits_tco2e": { "type": "number", "minimum": 0 },
+    "record_hash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "attribution": { "type": "string", "const": "Contains modified Copernicus Sentinel data" }
+  }
+}

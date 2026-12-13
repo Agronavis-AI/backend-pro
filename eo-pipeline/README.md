@@ -65,6 +65,24 @@ Outputs in `eo-pipeline/dist/v1/`:
 
 The agreed PII-free W2 field-record JSON schema lives at `eo-pipeline/schemas/field_record_w2.schema.json`.
 
+## B3: BM AG04.002 Carbon Credit Runs & Sensitivity Checks
+
+Every emission factor is configured in `eo-pipeline/config/factors.toml`. Set `CARBON_HASH_SALT` in your environment before running:
+
+```bash
+export CARBON_HASH_SALT="replace-with-secret-salt"
+PYTHONPATH=eo-pipeline python3 -m eo_pipeline engine-run \
+  --seasons eo-pipeline/dist/v1/seasons_v1.csv \
+  --factors eo-pipeline/config/factors.toml \
+  --out-dir eo-pipeline/dist/credits
+```
+
+Outputs in `eo-pipeline/dist/credits/`:
+- `credits_by_regime.csv` — credits per `(field_id, season)` across `continuous`, `single_aeration`, and `multiple_aeration` with salted SHA-256 `record_hash`
+- `credits_summary_by_regime.csv` — aggregate totals per water regime
+- `factor_sensitivity.csv` — one-at-a-time sensitivity tables for `ef_c`, `sf_w`, `gwp_ch4`, and `cultivation_days`
+- `RUN_MANIFEST.json` — attribution and SHA-256 checksums for every output table
+
 ## Tests
 
 ```bash

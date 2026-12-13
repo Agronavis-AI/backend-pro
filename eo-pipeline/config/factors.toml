@@ -1,0 +1,53 @@
+# BEE BM AG04.002 Rice Cultivation Methane Emission & Carbon Credit Factors
+# Every numerical factor used by the carbon engine lives here, never hardcoded in Python.
+# Update with Karan's calibrated values when provided.
+
+[methodology]
+code = "BEE_BM_AG04_002"
+version = "2024.1"
+gwp_ch4 = 28.0
+acres_to_ha = 0.40468564224
+kg_to_tonnes = 0.001
+default_cultivation_days = 120
+min_cultivation_days = 45
+max_cultivation_days = 200
+
+[baseline]
+# Baseline daily CH4 emission factor (kg CH4 / ha / day) for continuously flooded rice
+ef_c = 1.30
+# Pre-season water regime scaling factors (SFp)
+default_preseason = "non_flooded_short"
+
+[preseason_factors]
+non_flooded_short = 1.00
+non_flooded_long = 0.68
+flooded_preseason = 1.22
+
+[water_regimes]
+# Scaling factors (SFw) per BEE BM AG04.002 / IPCC Rice Methodology
+continuous = 1.00
+single_aeration = 0.71
+multiple_aeration = 0.55
+
+[organic_amendments]
+# Conversion factors (CFOA) for SFo = (1 + sum(ROA * CFOA))^0.59
+exponent = 0.59
+none = 0.00
+straw_short = 1.00
+straw_long = 0.29
+compost = 0.05
+farmyard_manure = 0.14
+green_manure = 0.50
+
+[deductions]
+# Conservative buffer / uncertainty deductions applied to gross emission reductions
+uncertainty_discount_fraction = 0.10
+leakage_fraction = 0.00
+monitoring_buffer_fraction = 0.05
+
+[sensitivity]
+# One-at-a-time factor perturbation ranges for Karan's sensitivity tables
+ef_c_multipliers = [0.80, 0.90, 1.00, 1.10, 1.20]
+sf_w_deltas = [-0.10, -0.05, 0.00, 0.05, 0.10]
+gwp_values = [27.2, 28.0, 34.0]
+cultivation_days_deltas = [-15, 0, 15]
