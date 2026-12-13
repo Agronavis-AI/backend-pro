@@ -1,6 +1,6 @@
 ALTER TABLE public.farm_fields ADD COLUMN irrigated boolean;
 ALTER TABLE public.crops ADD COLUMN fertiliser_profile_crop text REFERENCES public.crop_profiles(crop);
-/
+
 -- Freeze the planting's reference profile while the scheme catalogue exists.
 -- A scheme belonging to another state or an unknown scheme gets no estimate.
 CREATE FUNCTION public.link_planting_profile() RETURNS trigger

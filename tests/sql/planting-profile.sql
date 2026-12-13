@@ -31,4 +31,5 @@ BEGIN
     THEN RAISE EXCEPTION 'lost scheme link on rename or catalogue deletion'; END IF;
   IF EXISTS (SELECT FROM public.farm_fields WHERE irrigated IS NOT NULL) THEN RAISE EXCEPTION 'assumed irrigation'; END IF;
 END; $$;
+\ir calendar-reference-sources.sql
 ROLLBACK;

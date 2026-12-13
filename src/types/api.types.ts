@@ -137,6 +137,7 @@ export interface StateMargins {
 }
 
 export interface CalendarCoverage {
+  earlierReferences?: Record<string, DistrictCalendarReference[]>;
   references?: Record<string, DistrictCalendarReference>;
   /** Older servers and persisted reports predate district releases. */
   release?: { defaultEnabled: boolean; districts: Record<string, boolean> };

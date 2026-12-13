@@ -90,7 +90,9 @@ export const recommendService = {
   async coverage(stateCode: number): Promise<CalendarCoverage> {
     const { data, error } = await db.rpc('crop_calendar_coverage', { p_state: stateCode });
     if (error) throw fromPostgrest(error, 'Load district calendar coverage');
-    return stateCode === 19 ? { ...data, references: westBengalReferences } : data;
+    // Support databases still on 0036. An empty reference set after 0037
+    // is authoritative, including when an editor withdraws a document.
+    return stateCode === 19 && !data.references ? { ...data, references: westBengalReferences } : data;
   },
 
   async forState(state: string): Promise<StateRecommendation> {

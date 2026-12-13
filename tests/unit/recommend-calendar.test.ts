@@ -82,3 +82,9 @@ it('serves local historical calendars only in West Bengal and keeps every refere
   expect(report.references?.[320].windows).toContainEqual(expect.objectContaining({ crop: 'Rice', season: 'Boro', operation: null }));
   expect((await recommendService.coverage(10)).references).toBeUndefined();
 });
+
+it('honours database edits and withdrawals even where a bundled reference existed', async () => {
+  const data = { stateCode: 19, references: {}, earlierReferences: {}, rules: [] };
+  (db.rpc as jest.Mock).mockResolvedValueOnce({ data });
+  expect(await recommendService.coverage(19)).toEqual(data);
+});

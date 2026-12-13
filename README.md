@@ -46,3 +46,13 @@ enforces this.
 
 `applications` and `deletion_requests` have RLS on with no policies — reachable
 by the service role only. `openings` is public read where `is_active`.
+
+## Updating a district calendar
+
+Supabase Table Editor users with database write access can update historical calendar information.
+
+1. In `calendar_reference_sources`, find the district and document. For a new edition, add a source with its own ID, LGD state and district codes, publication year, URL and exact page or table.
+2. In `calendar_reference_windows`, add the crops and periods under that source ID, one row per source entry. Use the source's precision and leave unspecified operations or irrigation conditions empty. For a multi-row import, save the source and windows in one SQL transaction.
+3. Open the district on the calendar map. The next online coverage refresh reads Supabase. The newest edition appears first and earlier editions retain their citations. The List view shows the most recent matching source for the selected field.
+
+Current field advice has its own publication process. An authorised publisher records a reviewed edition in `crop_calendar_rules` and enables the district in `crop_calendar_releases`. Changing a historical reference cannot issue a “Sow now” decision.
