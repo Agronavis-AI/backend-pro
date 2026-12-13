@@ -46,3 +46,14 @@ enforces this.
 
 `applications` and `deletion_requests` have RLS on with no policies — reachable
 by the service role only. `openings` is public read where `is_active`.
+
+## Rice Carbon MRV & EO Pipeline (`eo-pipeline/`)
+
+Sentinel-1 radar monitoring, Dataset v1 generation, and the BEE BM AG04.002 carbon engine live in `eo-pipeline/` alongside `backend-pro` jobs and endpoints:
+
+- `npm run export:fields` — W1 PII-free GeoJSON field boundary export
+- `npm run sync:s1` — B4 Sentinel-1 partner-field drainage monitoring job
+- `PYTHONPATH=eo-pipeline python3 -m eo_pipeline --help` — B1/B2/B3 pipeline CLI
+- See [eo-pipeline/README.md](eo-pipeline/README.md), [eo-pipeline/RUNBOOK.md](eo-pipeline/RUNBOOK.md), and [eo-pipeline/MERGE_NOTE.md](eo-pipeline/MERGE_NOTE.md).
+
+All satellite outputs credit: `Contains modified Copernicus Sentinel data`.
