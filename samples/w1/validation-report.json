@@ -1,0 +1,164 @@
+{
+  "generatedFor": "W1 synthetic validation only",
+  "warning": "All records are synthetic fixtures. Not real farms or production data.",
+  "thresholds": {
+    "tinyAreaAcres": 0.1,
+    "hugeAreaAcres": 1,
+    "areaMismatchTolerancePercent": 10
+  },
+  "flagExplanations": {
+    "TINY_FIELD": "Calculated polygon area is below 0.1 acre.",
+    "HUGE_FIELD": "Calculated polygon area exceeds 1 acre.",
+    "AREA_MISMATCH": "Stored area differs from calculated polygon area by more than 10%.",
+    "INVALID_AREA": "Stored or calculated area is not a positive finite number.",
+    "INVALID_GEOMETRY": "Polygon geometry failed validation.",
+    "DUPLICATE_FIELD": "Two fields have identical polygon geometry.",
+    "OVERLAPPING_FIELD": "Two valid field polygons overlap."
+  },
+  "summary": {
+    "totalFixtures": 8,
+    "flaggedFixtures": 8,
+    "flagCounts": {
+      "TINY_FIELD": 1,
+      "HUGE_FIELD": 1,
+      "AREA_MISMATCH": 1,
+      "INVALID_AREA": 0,
+      "INVALID_GEOMETRY": 2,
+      "DUPLICATE_FIELD": 2,
+      "OVERLAPPING_FIELD": 2
+    }
+  },
+  "fields": [
+    {
+      "id": "fixture-tiny",
+      "name": "Tiny Field Fixture",
+      "storedAreaAcres": 0.006,
+      "calculatedAreaAcres": 0.006177578016717879,
+      "flags": [
+        {
+          "code": "TINY_FIELD",
+          "message": "Calculated field area is below the configured tiny-field threshold of 0.1 acres.",
+          "details": {
+            "calculatedAreaAcres": 0.006177578016717879,
+            "thresholdAcres": 0.1
+          }
+        }
+      ]
+    },
+    {
+      "id": "fixture-huge",
+      "name": "Huge Field Fixture",
+      "storedAreaAcres": 2.47,
+      "calculatedAreaAcres": 2.471031208151683,
+      "flags": [
+        {
+          "code": "HUGE_FIELD",
+          "message": "Calculated field area exceeds the configured huge-field threshold of 1 acres.",
+          "details": {
+            "calculatedAreaAcres": 2.471031208151683,
+            "thresholdAcres": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "fixture-mismatch",
+      "name": "Area Mismatch Fixture",
+      "storedAreaAcres": 0.8,
+      "calculatedAreaAcres": 0.39536499332538577,
+      "flags": [
+        {
+          "code": "AREA_MISMATCH",
+          "message": "Stored and calculated field areas differ by 50.58%.",
+          "details": {
+            "storedAreaAcres": 0.8,
+            "calculatedAreaAcres": 0.39536499332538577,
+            "tolerancePercent": 10
+          }
+        }
+      ]
+    },
+    {
+      "id": "fixture-duplicate-a",
+      "name": "Duplicate Fixture A",
+      "storedAreaAcres": 0.4,
+      "calculatedAreaAcres": 0.39536499332538577,
+      "flags": [
+        {
+          "code": "DUPLICATE_FIELD",
+          "message": "Field geometry is identical to field fixture-duplicate-b.",
+          "relatedFieldIds": [
+            "fixture-duplicate-b"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fixture-duplicate-b",
+      "name": "Duplicate Fixture B",
+      "storedAreaAcres": 0.4,
+      "calculatedAreaAcres": 0.39536499332538577,
+      "flags": [
+        {
+          "code": "DUPLICATE_FIELD",
+          "message": "Field geometry is identical to field fixture-duplicate-a.",
+          "relatedFieldIds": [
+            "fixture-duplicate-a"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fixture-overlap-a",
+      "name": "Overlap Fixture A",
+      "storedAreaAcres": 0.4,
+      "calculatedAreaAcres": 0.39536499332538577,
+      "flags": [
+        {
+          "code": "OVERLAPPING_FIELD",
+          "message": "Field overlaps with field fixture-overlap-b.",
+          "relatedFieldIds": [
+            "fixture-overlap-b"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fixture-overlap-b",
+      "name": "Overlap Fixture B",
+      "storedAreaAcres": 0.4,
+      "calculatedAreaAcres": 0.39536499332538577,
+      "flags": [
+        {
+          "code": "OVERLAPPING_FIELD",
+          "message": "Field overlaps with field fixture-overlap-a.",
+          "relatedFieldIds": [
+            "fixture-overlap-a"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fixture-crossed-edges",
+      "name": "Self-Intersecting Polygon Fixture",
+      "storedAreaAcres": 0.4,
+      "calculatedAreaAcres": null,
+      "flags": [
+        {
+          "code": "INVALID_GEOMETRY",
+          "message": "Polygon ring must enclose a positive area.",
+          "details": {
+            "geometryIssueCode": "INVALID_RING"
+          }
+        },
+        {
+          "code": "INVALID_GEOMETRY",
+          "message": "Polygon contains intersecting edges.",
+          "details": {
+            "geometryIssueCode": "SELF_INTERSECTION"
+          }
+        }
+      ]
+    }
+  ]
+}
