@@ -1,0 +1,173 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "w1-n24p-001",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              88.47980522377814,
+              22.719820337765
+            ],
+            [
+              88.48019477622186,
+              22.719820337765
+            ],
+            [
+              88.48019477622186,
+              22.720179662234997
+            ],
+            [
+              88.47980522377814,
+              22.720179662234997
+            ],
+            [
+              88.47980522377814,
+              22.719820337765
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "w1-n24p-001",
+        "farm_id": "demo-farm-n24p",
+        "name": "Synthetic Rice Field 1",
+        "area_acres": 0.4,
+        "area_hectares": 0.161874,
+        "state": "West Bengal",
+        "district": "North 24 Parganas",
+        "calculated_area_acres": 0.39536499332538577,
+        "flags": []
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "w1-n24p-002",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              88.48280522377814,
+              22.719820337765
+            ],
+            [
+              88.48319477622186,
+              22.719820337765
+            ],
+            [
+              88.48319477622186,
+              22.720179662234997
+            ],
+            [
+              88.48280522377814,
+              22.720179662234997
+            ],
+            [
+              88.48280522377814,
+              22.719820337765
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "w1-n24p-002",
+        "farm_id": "demo-farm-n24p",
+        "name": "Synthetic Rice Field 2",
+        "area_acres": 0.4,
+        "area_hectares": 0.161874,
+        "state": "West Bengal",
+        "district": "North 24 Parganas",
+        "calculated_area_acres": 0.39536499332538577,
+        "flags": []
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "w1-nadia-001",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              88.49980423717847,
+              23.399820337765
+            ],
+            [
+              88.50019576282153,
+              23.399820337765
+            ],
+            [
+              88.50019576282153,
+              23.400179662234997
+            ],
+            [
+              88.49980423717847,
+              23.400179662234997
+            ],
+            [
+              88.49980423717847,
+              23.399820337765
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "w1-nadia-001",
+        "farm_id": "demo-farm-nadia",
+        "name": "Synthetic Rice Field 3",
+        "area_acres": 0.4,
+        "area_hectares": 0.161874,
+        "state": "West Bengal",
+        "district": "Nadia",
+        "calculated_area_acres": 0.39536499329132685,
+        "flags": []
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "w1-nadia-002",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              88.50280423717847,
+              23.399820337765
+            ],
+            [
+              88.50319576282153,
+              23.399820337765
+            ],
+            [
+              88.50319576282153,
+              23.400179662234997
+            ],
+            [
+              88.50280423717847,
+              23.400179662234997
+            ],
+            [
+              88.50280423717847,
+              23.399820337765
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "w1-nadia-002",
+        "farm_id": "demo-farm-nadia",
+        "name": "Synthetic Rice Field 4",
+        "area_acres": 0.4,
+        "area_hectares": 0.161874,
+        "state": "West Bengal",
+        "district": "Nadia",
+        "calculated_area_acres": 0.39536499329132685,
+        "flags": []
+      }
+    }
+  ]
+}
