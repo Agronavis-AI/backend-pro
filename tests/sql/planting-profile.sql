@@ -32,4 +32,5 @@ BEGIN
   IF EXISTS (SELECT FROM public.farm_fields WHERE irrigated IS NOT NULL) THEN RAISE EXCEPTION 'assumed irrigation'; END IF;
 END; $$;
 \ir calendar-reference-sources.sql
+\ir automatic-calendars.sql
 ROLLBACK;

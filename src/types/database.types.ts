@@ -519,6 +519,7 @@ type Timestamps = 'created_at' | 'updated_at';
 export interface Database {
   public: {
     Tables: {
+      calendar_source_checks: { Row: { feed:string; checked_at:string; status:string; checksum:string|null }; Insert:never; Update:never; Relationships:[] };
       power_work: Table<{latitude:number;longitude:number;day:string;created_at:string},'created_at'>;
       farmers: Table<
         FarmerRow,
@@ -748,6 +749,9 @@ export interface Database {
       power_history: {Args:{p_lat:number;p_lon:number;p_start:string;p_end:string};Returns:import('./api.types').SolarDay[]};
       power_record: {Args:{p_lat:number;p_lon:number;p_day:string;p_fetched:string;p_metadata:Json;p_raw:Json;p_reading:Json};Returns:undefined};
       power_schedule: {Args:{p_end:string};Returns:undefined};
+      calendar_publish: { Args: { p_feed:string; p_url:string; p_checked:string; p_original:string; p_data:Json; p_state:number|null; p_district:number|null }; Returns:string };
+      calendar_suspend: { Args: { p_feed:string; p_checked:string; p_original:string|null }; Returns:undefined };
+      calendar_price_inventory: { Args: { p_state:string; p_days:number }; Returns:Record<string,string> };
       crop_calendar_scoped: {
         Args: { p_state: number; p_district: number };
         Returns: import('./api.types').CalendarCoverage;

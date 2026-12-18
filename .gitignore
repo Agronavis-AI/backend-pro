@@ -14,3 +14,5 @@ coverage/
 **/._*
 
 supabase/.temp/
+.calendar-python/
+__pycache__/

@@ -1,6 +1,7 @@
 import cron, { type ScheduledTask } from 'node-cron';
 import { env } from '../config/env';
 import { logger } from '../config/logger';
+import { syncCalendars } from './calendar.job';
 import { runCatalogueSync } from './catalogue.job';
 import { runFertiliserCropSync } from './fertiliser.job';
 import { runMandiMirrorSync } from './mandi.job';
@@ -40,6 +41,8 @@ export function startJobs(): void {
     return;
   }
 
+  tasks.push(cron.schedule('10 6 * * *', guarded('District bulletins', () => syncCalendars('bulletin')), { timezone: 'Asia/Kolkata' }));
+  tasks.push(cron.schedule('20 3 * * 0', guarded('Historical calendars', () => syncCalendars('historical')), { timezone: 'Asia/Kolkata' }));
   tasks.push(cron.schedule(env.WEATHER_POLL_CRON, guarded('Weather poll', runWeatherPoll)));
   tasks.push(cron.schedule(env.MARKET_POLL_CRON, guarded('Market poll', runMarketPoll)));
   tasks.push(cron.schedule(env.CATALOGUE_SYNC_CRON, guarded('Catalogue sync', runCatalogueSync)));

@@ -56,3 +56,11 @@ Supabase Table Editor users with database write access can update historical cal
 3. Open the district on the calendar map. The next online coverage refresh reads Supabase. The newest edition appears first and earlier editions retain their citations. The List view shows the most recent matching source for the selected field.
 
 Current field advice has its own publication process. An authorised publisher records a reviewed edition in `crop_calendar_rules` and enables the district in `crop_calendar_releases`. Changing a historical reference cannot issue a “Sow now” decision.
+
+### Automatic calendar imports
+
+The API scheduler checks public IMD district bulletins daily at 06:10 IST and the PMFBY historical calendar each Sunday at 03:20 IST with `ENABLE_JOBS=true`. Render builds install the Python PDF reader via the npm postbuild hook. For a local worker, install `calendar/requirements.txt` in a project venv named `.calendar-python`. Run `npm run sync:calendar -- historical` or `npm run sync:calendar -- bulletin` to import immediately. A sleeping service can miss a cron tick. Use the same CLI in a dedicated scheduler if continuous execution is required.
+
+Migration 0038 stores source bytes by SHA-256, editions, latest check status and the active snapshot. An unreadable district bulletin suspends prior actions; a transport failure keeps the previously accepted edition only until expiry. Current parser support is limited to the registered English bulletin layout and a recognised irrigated late-wheat instruction with named varieties. PMFBY 2018 is an edition-specific historical adapter. A changed file is never attributed to the old edition. New publisher layouts need adapter support.
+
+Authenticated clients can query `GET /api/v1/recommend/inventory?stateCode=19` for district LGDs, reference editions and crops, published rule counts, source checks, the latest comparable mandi price date, and economic data gaps. The map and signed field API consume the same district rules. Market reporting is independent of calendar publication. District APY yield and cultivation cost observations are not ingested by these imports.

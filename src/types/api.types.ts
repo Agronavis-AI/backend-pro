@@ -72,6 +72,8 @@ export type AlertCategory = 'weather_alert' | 'irrigation' | 'pest_control';
 export type AlertPreferences = Record<AlertCategory, boolean>;
 
 export interface DistrictCalendarRule {
+  provenance?: 'automated';
+  sourceChecksum?: string;
   id: string;
   version: number;
   districtCode: number;
@@ -137,6 +139,7 @@ export interface StateMargins {
 }
 
 export interface CalendarCoverage {
+  bulletins?: Record<string, { issued:string; expires:string; url:string; checksum:string }>;
   earlierReferences?: Record<string, DistrictCalendarReference[]>;
   references?: Record<string, DistrictCalendarReference>;
   /** Older servers and persisted reports predate district releases. */
