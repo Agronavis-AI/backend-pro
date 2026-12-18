@@ -1,8 +1,11 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import compression from 'compression';
 import cors from 'cors';
 import express, { type Application, type Request, type Response } from 'express';
 import helmet from 'helmet';
-import { env } from './config/env';
+import { env, REPO_ROOT } from './config/env';
+import { db } from './config/supabase';
 import { globalLimiter } from './middleware/rate-limit.middleware';
 import { optionalAuth } from './middleware/auth.middleware';
 import { firmsStatus } from './modules/fires/fires.service';
@@ -27,6 +30,7 @@ import { taskRoutes } from './modules/tasks/tasks.routes';
 import { weatherRoutes } from './modules/weather/weather.routes';
 import { appVersionRoutes } from './modules/app-version/app-version.routes';
 import { webRoutes } from './modules/web/web.routes';
+import { fieldRecordRoutes } from './modules/field-records/field-records.routes';
 
 export function createApp(): Application {
   const app = express();
@@ -35,7 +39,23 @@ export function createApp(): Application {
   // limiter would otherwise bucket every request under the proxy's address.
   app.set('trust proxy', 1);
 
-  app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
+  const supabaseOrigin = new URL(env.SUPABASE_URL).origin;
+  app.use(
+    helmet({
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
+      contentSecurityPolicy: {
+        directives: {
+          defaultSrc: ["'self'"],
+          scriptSrc: ["'self'"],
+          styleSrc: ["'self'", "'unsafe-inline'"],
+          imgSrc: ["'self'", 'data:', 'blob:'],
+          connectSrc: ["'self'", supabaseOrigin],
+          workerSrc: ["'self'"],
+          manifestSrc: ["'self'"],
+        },
+      },
+    }),
+  );
   app.use(compression());
 
   app.use(
@@ -103,7 +123,59 @@ export function createApp(): Application {
     });
   });
 
+  app.get('/health/ready', async (_req: Request, res: Response) => {
+    const [dbCheck, bucketCheck] = await Promise.all([
+      db.from('partners').select('id', { count: 'exact', head: true }).limit(1),
+      db.storage.getBucket('field-record-evidence'),
+    ]);
+
+    const dbOk = !dbCheck.error;
+    const storageOk = !bucketCheck.error && Boolean(bucketCheck.data);
+    const ready = dbOk && storageOk;
+
+    res.status(ready ? 200 : 503).json({
+      status: ready ? 'ready' : 'degraded',
+      checks: {
+        database: dbOk ? 'ok' : 'unavailable',
+        fieldRecordStorage: storageOk ? 'ok' : 'unavailable',
+      },
+      timestamp: new Date().toISOString(),
+    });
+  });
+
   const prefix = `/api/${env.API_VERSION}`;
+
+  const fieldAppDir = path.join(REPO_ROOT, 'public', 'field-app');
+  app.get('/field-app/config.json', (_req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({
+      supabaseUrl: env.SUPABASE_URL,
+      supabaseAnonKey: env.SUPABASE_ANON_KEY ?? null,
+      apiBase: prefix,
+    });
+  });
+  if (fs.existsSync(fieldAppDir)) {
+    app.use(
+      '/field-app',
+      express.static(fieldAppDir, {
+        index: 'index.html',
+        setHeaders: (res, filePath) => {
+          if (filePath.endsWith('sw.js')) {
+            res.setHeader('Cache-Control', 'no-cache');
+            res.setHeader('Service-Worker-Allowed', '/field-app/');
+          }
+        },
+      }),
+    );
+    app.get('/field-app/*', (_req: Request, res: Response) => {
+      const indexFile = path.join(fieldAppDir, 'index.html');
+      if (fs.existsSync(indexFile)) {
+        res.sendFile(indexFile);
+      } else {
+        res.status(404).json({ success: false, error: 'Field app not built', code: 'NOT_FOUND' });
+      }
+    });
+  }
 
   app.use(`${prefix}/auth`, authRoutes);
   app.use(`${prefix}/farmers`, farmerRoutes);
@@ -121,6 +193,7 @@ export function createApp(): Application {
   app.use(`${prefix}/community`, communityRoutes);
   app.use(`${prefix}/notifications`, notificationRoutes);
   app.use(`${prefix}/storage`, storageRoutes);
+  app.use(`${prefix}/field-records`, fieldRecordRoutes);
 
   /**
    * The website's forms, mounted twice on purpose.
@@ -165,6 +238,7 @@ export function createApp(): Application {
         'community',
         'notifications',
         'storage',
+        'field-records',
       ],
     });
   });

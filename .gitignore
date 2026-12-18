@@ -1,5 +1,6 @@
 node_modules/
 dist/
+public/field-app/js/
 coverage/
 
 # Secrets. The example is committed; the real file never is.

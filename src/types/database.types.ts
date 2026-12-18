@@ -25,6 +25,89 @@ export type AdvisorySeverity = 'low' | 'medium' | 'high' | 'critical';
 export type PriceDirection = 'up' | 'down' | 'stable';
 export type MediaType = 'image' | 'video';
 
+export type PartnerRole = 'field_staff' | 'partner_admin';
+
+export type PartnerRow = {
+  id: string;
+  name: string;
+  code: string;
+  active: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export type PartnerStaffRow = {
+  id: string;
+  partner_id: string;
+  user_id: string;
+  role: PartnerRole;
+  active: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export type FieldStaffAssignmentRow = {
+  id: string;
+  partner_id: string;
+  staff_id: string;
+  field_id: string;
+  active: boolean;
+  assigned_at: string;
+  expires_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type FieldRecordRow = {
+  id: string;
+  farmer_id: string;
+  field_id: string;
+  partner_id: string | null;
+  submitted_by_user_id: string | null;
+  client_record_id: string;
+  captured_at: string;
+  consent_obtained: boolean;
+  consent_captured_at: string | null;
+  consent_method: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  location_accuracy_m: number | null;
+  location_captured_at: string | null;
+  salt: string;
+  hash: string;
+  payload: Json;
+  sync_status: 'pending' | 'uploading' | 'synced' | 'validation_failed';
+  created_at: string;
+  updated_at: string;
+};
+
+export type FieldRecordReadingRow = {
+  id: string;
+  field_record_id: string;
+  reading_type: string;
+  value: number;
+  unit: string;
+  captured_at: string | null;
+  metadata: Json;
+  created_at: string;
+};
+
+export type FieldRecordPhotoRow = {
+  id: string;
+  field_record_id: string;
+  local_photo_id: string;
+  captured_at: string;
+  latitude: number;
+  longitude: number;
+  accuracy_m: number | null;
+  content_type: string;
+  checksum: string;
+  object_path: string | null;
+  upload_status: 'pending' | 'uploaded' | 'failed';
+  created_at: string;
+  updated_at: string;
+};
+
 export type FarmerRow = {
   id: string;
   email: string;
@@ -571,6 +654,42 @@ export interface Database {
         | 'state'
         | 'district'
       >;
+      partners: Table<PartnerRow, 'id' | 'active' | Timestamps>;
+      partner_staff: Table<PartnerStaffRow, 'id' | 'role' | 'active' | Timestamps>;
+      field_staff_assignments: Table<
+        FieldStaffAssignmentRow,
+        'id' | 'active' | 'assigned_at' | 'expires_at' | Timestamps
+      >;
+      field_records: Table<
+        FieldRecordRow,
+        | 'id'
+        | Timestamps
+        | 'partner_id'
+        | 'submitted_by_user_id'
+        | 'consent_captured_at'
+        | 'consent_method'
+        | 'latitude'
+        | 'longitude'
+        | 'location_accuracy_m'
+        | 'location_captured_at'
+        | 'sync_status'
+      >;
+      field_record_readings: Table<
+        FieldRecordReadingRow,
+        | 'id'
+        | 'captured_at'
+        | 'metadata'
+        | 'created_at'
+      >;
+      field_record_photos: Table<
+        FieldRecordPhotoRow,
+        | 'id'
+        | 'accuracy_m'
+        | 'object_path'
+        | 'upload_status'
+        | Timestamps
+        | 'created_at'
+      >;
       crops: Table<
         CropRow,
         | 'id'
@@ -749,6 +868,34 @@ export interface Database {
       get_estimated_soil_health: {
         Args: { p_state: string; p_district: string; p_farm_id: string; p_field_id: string };
         Returns: boolean;
+      };
+      /**
+       * Atomically persists a field record, its readings, and its photo metadata
+       * in one transaction while verifying partner staff assignment and
+       * deriving the field owner server-side.
+       */
+      create_field_record_atomic: {
+        Args: {
+          p_field_id: string;
+          p_client_record_id: string;
+          p_captured_at: string;
+          p_consent_obtained: boolean;
+          p_consent_captured_at: string;
+          p_consent_method: string;
+          p_latitude: number | null;
+          p_longitude: number | null;
+          p_location_accuracy_m: number | null;
+          p_location_captured_at: string | null;
+          p_salt: string;
+          p_hash: string;
+          p_payload: Json;
+          p_readings?: Json;
+          p_photos?: Json;
+          p_partner_id?: string | null;
+          p_submitted_by_user_id?: string | null;
+          p_farmer_id?: string | null;
+        };
+        Returns: string;
       };
     };
     Enums: Record<string, never>;

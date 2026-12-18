@@ -1,0 +1,9 @@
+{
+  "name": "Agronavis Field Capture",
+  "short_name": "Agronavis W2",
+  "start_url": "/field-app/",
+  "scope": "/field-app/",
+  "display": "standalone",
+  "background_color": "#f3f6f4",
+  "theme_color": "#0b3d2e"
+}

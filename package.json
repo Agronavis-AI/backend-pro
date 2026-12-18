@@ -5,7 +5,7 @@
   "description": "Agronavis API — the app and the website",
   "main": "dist/server.js",
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && tsc -p tsconfig.web.json",
     "db:diff": "supabase db diff -f",
     "db:link": "supabase link --project-ref $(node -e \"console.log(new URL(process.env.SUPABASE_URL||require('dotenv').config().parsed.SUPABASE_URL).hostname.split('.')[0])\")",
     "db:list": "supabase migration list",
@@ -20,8 +20,8 @@
     "dev": "tsx watch --clear-screen=false src/server.ts",
     "format": "biome format --write .",
     "format:check": "biome ci .",
-    "lint": "biome lint src tests",
-    "lint:fix": "biome lint --write src tests",
+    "lint": "biome lint src tests web/src",
+    "lint:fix": "biome lint --write src tests web/src",
     "seed:diseases": "tsx src/jobs/diseases.cli.ts",
     "start": "node dist/server.js",
     "sync:catalogue": "tsx src/jobs/catalogue.cli.ts",
@@ -32,7 +32,7 @@
     "sync:soil": "tsx src/jobs/soil.cli.ts",
     "test": "jest --runInBand --passWithNoTests",
     "test:watch": "jest --watch",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.web.json --noEmit",
     "verify": "npm run typecheck && npm run lint && npm run test"
   },
   "dependencies": {

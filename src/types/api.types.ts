@@ -694,3 +694,85 @@ export interface NdviReport {
    */
   bounds: [number, number][] | null;
 }
+
+export interface PartnerStaffContext {
+  staffId: string;
+  userId: string;
+  partnerId: string;
+  partnerName: string;
+  partnerCode: string;
+  role: 'field_staff' | 'partner_admin';
+}
+
+export interface AssignedField {
+  id: string;
+  farmId: string;
+  name: string;
+  areaAcres: number;
+  areaHectares: number | null;
+  state: string | null;
+  district: string | null;
+  centerLatitude: number | null;
+  centerLongitude: number | null;
+  assignmentId: string;
+  partnerId: string;
+  assignedAt: string;
+  expiresAt: string | null;
+}
+
+export interface FieldRecordReadingView {
+  id: string;
+  readingType: string;
+  value: number;
+  unit: string;
+  capturedAt: string | null;
+  metadata: Json;
+}
+
+export interface FieldRecordPhotoView {
+  id: string;
+  localPhotoId: string;
+  capturedAt: string;
+  latitude: number;
+  longitude: number;
+  accuracyMeters: number | null;
+  contentType: string;
+  checksum: string;
+  uploadStatus: 'pending' | 'uploaded' | 'failed';
+}
+
+export interface FieldRecordView {
+  id: string;
+  clientRecordId: string;
+  fieldId: string;
+  partnerId: string | null;
+  submittedByUserId: string | null;
+  capturedAt: string;
+  consent: {
+    obtained: boolean;
+    capturedAt: string | null;
+    method: string | null;
+  };
+  location: {
+    latitude: number | null;
+    longitude: number | null;
+    accuracyMeters: number | null;
+    capturedAt: string | null;
+  };
+  readings: FieldRecordReadingView[];
+  photos: FieldRecordPhotoView[];
+  /** Salt is never returned in API responses; it remains private in the DB. */
+  integrity: {
+    algorithm: 'SHA-256';
+    hash: string;
+    verified: boolean;
+  };
+  syncStatus: 'pending' | 'uploading' | 'synced' | 'validation_failed';
+  createdAt: string;
+}
+
+export interface FieldRecordSyncStatusView {
+  id: string;
+  syncStatus: 'pending' | 'uploading' | 'synced' | 'validation_failed';
+  photos: FieldRecordPhotoView[];
+}

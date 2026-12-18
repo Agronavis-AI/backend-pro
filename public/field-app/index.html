@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b3d2e" />
+  <title>Agronavis Field Capture</title>
+  <link rel="manifest" href="/field-app/manifest.webmanifest" />
+  <link rel="stylesheet" href="/field-app/styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-badge">W2</span>
+        <div>
+          <div class="brand-title">Agronavis Field</div>
+          <div id="staff-subtitle" class="brand-sub">Partner Field Staff</div>
+        </div>
+      </div>
+      <div id="connectivity-pill" class="pill pill-offline" role="status" aria-live="polite">
+        Checking...
+      </div>
+    </header>
+
+    <main id="main-content" class="main-content">
+      <section id="login-view" class="card hidden"></section>
+      <section id="fields-view" class="hidden"></section>
+      <section id="field-detail-view" class="hidden"></section>
+      <section id="capture-view" class="hidden"></section>
+      <section id="queue-view" class="hidden"></section>
+      <section id="history-view" class="hidden"></section>
+    </main>
+
+    <nav id="bottom-nav" class="bottom-nav hidden" aria-label="Primary navigation">
+      <button type="button" data-nav="fields" class="nav-btn">Fields</button>
+      <button type="button" data-nav="capture" class="nav-btn">Capture</button>
+      <button type="button" data-nav="queue" class="nav-btn">Queue <span id="queue-badge" class="badge hidden">0</span></button>
+      <button type="button" data-nav="history" class="nav-btn">History</button>
+    </nav>
+  </div>
+
+  <script type="module" src="/field-app/js/main.js"></script>
+</body>
+</html>

@@ -68,6 +68,8 @@ const envSchema = z
     SUPABASE_SERVICE_ROLE_KEY: z
       .string()
       .min(20, 'SUPABASE_SERVICE_ROLE_KEY is required — the API cannot read the database without it'),
+    /** Public anon key for the browser-based field staff PWA to sign in via Supabase Auth. */
+    SUPABASE_ANON_KEY: z.string().optional(),
     /** Only needed by projects still issuing legacy HS256 access tokens. */
     SUPABASE_JWT_SECRET: z.string().optional(),
 
