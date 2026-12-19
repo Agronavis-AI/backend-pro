@@ -139,6 +139,8 @@ export interface StateMargins {
 }
 
 export interface CalendarCoverage {
+  stateReferences?: { crop: string; cycle: string; operation: 'Sowing' | 'Cultivation'; period: string;
+    harvest: string; edition: string; source: string; page: number; url: string }[];
   bulletins?: Record<string, { issued:string; expires:string; url:string; checksum:string }>;
   earlierReferences?: Record<string, DistrictCalendarReference[]>;
   references?: Record<string, DistrictCalendarReference>;

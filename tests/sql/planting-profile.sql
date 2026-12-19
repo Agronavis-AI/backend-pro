@@ -33,4 +33,5 @@ BEGIN
 END; $$;
 \ir calendar-reference-sources.sql
 \ir automatic-calendars.sql
+\ir state-references.sql
 ROLLBACK;

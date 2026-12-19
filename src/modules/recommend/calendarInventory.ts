@@ -25,6 +25,7 @@ export async function calendarInventory(code: number) {
     stateCode: code,
     asOf: coverage.fetchedAt,
     sources: {
+      stateReferences: coverage.stateReferences ?? [],
       historical: pmfby,
       bulletins: stateBulletins,
       checks: checks.data,
