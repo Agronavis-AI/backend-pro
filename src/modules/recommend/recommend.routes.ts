@@ -4,7 +4,7 @@ import { requireAuth, farmerId } from '../../middleware/auth.middleware';
 import { requireTwoFactor } from '../../middleware/two-factor.middleware';
 import { readLimiter, writeLimiter } from '../../middleware/rate-limit.middleware';
 import { validate } from '../../middleware/validate.middleware';
-import { fieldCalendar, saveIrrigation } from './calendar.service';
+import { fieldCalendar, saveAvailability, saveIrrigation } from './calendar.service';
 import { ok, handler } from '../../shared/http';
 import { calendarInventory } from './calendarInventory';
 import { stateMargins } from './stateMargins';
@@ -61,4 +61,9 @@ recommendRoutes.get('/field/:fieldId/calendar', readLimiter, validate(fieldParam
 recommendRoutes.patch('/field/:fieldId/irrigation', writeLimiter, validate(fieldParamSchema, 'params'),
   validate(z.object({ irrigated: z.boolean() })), handler(async (req, res) => {
     ok(res, await saveIrrigation(farmerId(req), req.params.fieldId!, req.body.irrigated));
+  }));
+
+recommendRoutes.patch('/field/:fieldId/availability', writeLimiter, validate(fieldParamSchema, 'params'),
+  validate(z.object({available:z.boolean(), revision:z.string().datetime({offset:true})})), handler(async (req,res) => {
+    ok(res,await saveAvailability(farmerId(req),req.params.fieldId!,req.body.available,req.body.revision));
   }));

@@ -1,9 +1,10 @@
 import westBengalReferences from './westBengalCalendars.json';
-import type { CalendarCoverage } from '../../types/api.types';
+import { readPlantingSite } from './plantingSite';
+import type { PlantingSite, CalendarCoverage } from '../../types/api.types';
 import { db } from '../../config/supabase';
 import { logger } from '../../config/logger';
 import { freshPrices, type PriceRow, type Quoted } from './freshPrices';
-import { fromPostgrest, notFound } from '../../shared/errors';
+import { fromPostgrest } from '../../shared/errors';
 import type { CropProfileRow } from '../../types/database.types';
 import { fertiliserPlan, type FertiliserPlan } from './fertiliser';
 import { soilService } from '../soil/soil.service';
@@ -39,6 +40,7 @@ export interface CropSuggestion {
 }
 
 export interface RecommendationReport {
+  plantingSite?: PlantingSite;
   fieldId: string;
   fieldName: string;
   areaAcres: number;
@@ -101,15 +103,11 @@ export const recommendService = {
   },
 
   async forField(farmerId: string, fieldId: string): Promise<RecommendationReport> {
-    const { data: field, error: fieldError } = await db
-      .from('farm_fields')
-      .select('name, area_acres, state, center_latitude, center_longitude, farms!inner(farmer_id)')
-      .eq('id', fieldId)
-      .eq('farms.farmer_id', farmerId)
-      .maybeSingle();
-    if (fieldError) throw fromPostgrest(fieldError, 'Recommend crops');
-    if (!field) throw notFound('That field is not here');
-
+    const {field,site} = await readPlantingSite(farmerId,fieldId);
+    if (site && site.status !== 'available') return {
+      fieldId,fieldName:field.name,areaAcres:field.area_acres ?? 1,month:reportingMonth.format(new Date()),
+      plantingSite:site,calendarStatus:'unverified',sowableNow:0,suggestions:[],
+    };
     const { state, center_latitude: lat, center_longitude: lon } = field;
     const [{ data: profileRows, error: profileError }, soil, prices, current] = await Promise.all([
       db.from('crop_profiles').select('*'),
@@ -172,6 +170,7 @@ export const recommendService = {
 
     return {
       fieldId,
+      plantingSite: site,
       fieldName: field.name,
       areaAcres,
       month: reportingMonth.format(new Date()),

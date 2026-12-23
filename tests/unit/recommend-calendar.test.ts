@@ -4,6 +4,7 @@ import { db } from '../../src/config/supabase';
 import { soilService } from '../../src/modules/soil/soil.service';
 import { weatherService } from '../../src/modules/weather/weather.service';
 
+jest.mock('../../src/modules/recommend/landCover', () => ({fieldCover:jest.fn().mockResolvedValue('cropland')}));
 jest.mock('../../src/config/supabase', () => ({ db: { from: jest.fn(), rpc: jest.fn() } }));
 jest.mock('../../src/modules/soil/soil.service', () => ({ soilService: { getForField: jest.fn() } }));
 jest.mock('../../src/modules/weather/weather.service', () => ({ weatherService: { getCurrent: jest.fn(), getBundle: jest.fn() } }));
@@ -11,8 +12,8 @@ jest.mock('../../src/modules/weather/weather.service', () => ({ weatherService: 
 it('does not publish a national rice window for a Bihar field in December', async () => {
   jest.useFakeTimers().setSystemTime(new Date('2026-12-11T18:45:00Z'));
   const field = {
-    select: jest.fn().mockReturnThis(), eq: jest.fn().mockReturnThis(),
-    maybeSingle: jest.fn().mockResolvedValue({ data: { name: 'Field', state: 'Bihar', area_acres: 1, center_latitude: 26, center_longitude: 85 } }),
+    limit:jest.fn().mockReturnThis(), select: jest.fn().mockReturnThis(), eq: jest.fn().mockReturnThis(),
+    maybeSingle: jest.fn().mockResolvedValue({ data: { name: 'Field', crops:[], available_to_plant:true, availability_day:'2026-12-12', state: 'Bihar', area_acres: 1, center_latitude: 26, center_longitude: 85 } }),
   };
   const prices = {
     select: jest.fn().mockReturnThis(), eq: jest.fn().mockReturnThis(), order: jest.fn().mockReturnThis(),

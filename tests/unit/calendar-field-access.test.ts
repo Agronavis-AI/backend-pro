@@ -1,12 +1,13 @@
 import { generateKeyPairSync } from 'node:crypto';
 import { db } from '../../src/config/supabase';
-import { fieldCalendar, saveIrrigation } from '../../src/modules/recommend/calendar.service';
+import { fieldCalendar, saveIrrigation, saveAvailability } from '../../src/modules/recommend/calendar.service';
 import { assertOwnsField } from '../../src/shared/ownership';
 
 jest.mock('../../src/config/supabase', () => ({ db: { from: jest.fn(), rpc: jest.fn() } }));
 jest.mock('../../src/shared/ownership', () => ({ assertOwnsField: jest.fn() }));
-const field = { state: 'Bihar', district: 'Supaul', irrigated: true, updated_at: 'rev1' };
-const query = { select: jest.fn().mockReturnThis(), update: jest.fn().mockReturnThis(), eq: jest.fn().mockReturnThis(), maybeSingle: jest.fn() };
+jest.mock('../../src/modules/recommend/landCover', () => ({ fieldCover:jest.fn().mockResolvedValue('cropland') }));
+const field = { crops:[], available_to_plant:true, get availability_day(){return new Date(Date.now()+19800000).toISOString().slice(0,10)}, state: 'Bihar', district: 'Supaul', irrigated: true, updated_at: 'rev1' };
+const query = { limit:jest.fn().mockReturnThis(), select: jest.fn().mockReturnThis(), update: jest.fn().mockReturnThis(), eq: jest.fn().mockReturnThis(), maybeSingle: jest.fn() };
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -42,4 +43,12 @@ it('reads only the stored field district and includes its input revision in the 
     if (oldKey === undefined) delete process.env.CALENDAR_SIGNING_KEY; else process.env.CALENDAR_SIGNING_KEY=oldKey;
     if (oldId === undefined) delete process.env.CALENDAR_KEY_ID; else process.env.CALENDAR_KEY_ID=oldId;
   }
+});
+
+it('rejects stale availability updates and scopes writes to the owned farm', async () => {
+  (assertOwnsField as jest.Mock).mockResolvedValueOnce('farm');
+  query.maybeSingle.mockResolvedValueOnce({ data: null });
+  await expect(saveAvailability('user', 'field', true, 'old-revision')).rejects.toMatchObject({ statusCode: 409 });
+  expect(query.eq).toHaveBeenCalledWith('farm_id', 'farm');
+  expect(query.eq).toHaveBeenCalledWith('updated_at', 'old-revision');
 });

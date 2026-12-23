@@ -1,7 +1,8 @@
 import { createPrivateKey, sign } from 'node:crypto';
 import type { CalendarChoice, FieldCalendar, SignedCalendar } from '../../types/api.types';
 import { db } from '../../config/supabase';
-import { AppError, fromPostgrest, notFound } from '../../shared/errors';
+import { readPlantingSite, indiaDate } from './plantingSite';
+import { conflict, AppError, fromPostgrest, notFound } from '../../shared/errors';
 import { assertOwnsField } from '../../shared/ownership';
 import { districtFor, resolveCalendar } from './fieldCalendar';
 
@@ -14,15 +15,13 @@ export function signCalendar(result: FieldCalendar, secret = process.env.CALENDA
 }
 
 export async function fieldCalendar(accountId: string, fieldId: string, choice: CalendarChoice) {
-  const { data, error } = await db.from('farm_fields').select('state,district,irrigated,updated_at,farms!inner(farmer_id)')
-    .eq('id', fieldId).eq('farms.farmer_id', accountId).maybeSingle();
-  if (error) throw fromPostgrest(error, 'Read calendar field');
-  if (!data) throw notFound('Field not found');
+  const {field:data,site} = await readPlantingSite(accountId,fieldId);
   const { state, district } = data;
   const place = districtFor(state, district);
-  const coverage = place ? await db.rpc('crop_calendar_scoped', { p_state: place.stateCode, p_district: place.districtCode }) : null;
+  const coverage = place && (!site || site.status === 'available')
+    ? await db.rpc('crop_calendar_scoped', { p_state: place.stateCode, p_district: place.districtCode }) : null;
   if (coverage?.error) throw fromPostgrest(coverage.error, 'Read district calendar');
-  return signCalendar(resolveCalendar({ accountId, fieldId, fieldRevision: data.updated_at, state, district, irrigated: data.irrigated ?? null, choice }, coverage?.data ?? null));
+  return signCalendar({ ...resolveCalendar({ accountId, fieldId, fieldRevision: data.updated_at, state, district, irrigated: data.irrigated ?? null, choice }, coverage?.data ?? null), plantingSite: site });
 }
 
 export async function saveIrrigation(accountId: string, fieldId: string, irrigated: boolean) {
@@ -32,4 +31,13 @@ export async function saveIrrigation(accountId: string, fieldId: string, irrigat
   if (error) throw fromPostgrest(error, 'Save field irrigation');
   if (!data) throw notFound('Field not found');
   return { irrigated: data.irrigated, calendarRevision: data.updated_at };
+}
+
+export async function saveAvailability(accountId: string, fieldId: string, available: boolean, revision: string) {
+  const farm = await assertOwnsField(accountId, fieldId);
+  const {data,error} = await db.from('farm_fields').update({available_to_plant: available, availability_day: indiaDate()})
+    .eq('farm_id',farm).eq('id',fieldId).eq('updated_at',revision).select('updated_at').maybeSingle();
+  if (error) throw fromPostgrest(error,'Save field availability');
+  if (!data) throw conflict('Field changed. Refresh before confirming availability.');
+  return {calendarRevision:data.updated_at};
 }

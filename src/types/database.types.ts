@@ -79,6 +79,8 @@ export type FarmRow = {
 };
 
 export type FarmFieldRow = {
+  available_to_plant?: boolean | null;
+  availability_day?: string | null;
   irrigated?: boolean | null;
   id: string;
   farm_id: string;

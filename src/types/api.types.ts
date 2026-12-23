@@ -98,7 +98,12 @@ export interface CalendarDecision {
   reason: string;
   rules: DistrictCalendarRule[];
 }
+export interface PlantingSite {
+  status: 'available' | 'confirm' | 'occupied' | 'unavailable_today' | 'nonfarm' | 'unknown';
+  reason: string;
+}
 export interface FieldCalendar {
+  plantingSite?: PlantingSite;
   schema: 1;
   fieldRevision: string;
   accountId: string;
