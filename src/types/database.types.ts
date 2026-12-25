@@ -521,6 +521,7 @@ type Timestamps = 'created_at' | 'updated_at';
 export interface Database {
   public: {
     Tables: {
+      crop_economic_evidence: Table<import('../modules/recommend/economics').EconomicEvidence & { id: string; fetched_at: string }, 'id' | 'fetched_at'>;
       calendar_source_checks: { Row: { feed:string; checked_at:string; status:string; checksum:string|null }; Insert:never; Update:never; Relationships:[] };
       power_work: Table<{latitude:number;longitude:number;day:string;created_at:string},'created_at'>;
       farmers: Table<

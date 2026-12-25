@@ -6,6 +6,7 @@
   "main": "dist/server.js",
   "scripts": {
     "postbuild": "if [ \"$RENDER\" = true ]; then python3 -m venv .calendar-python && .calendar-python/bin/pip install -r calendar/requirements.txt; fi",
+    "import:economics": "tsx src/jobs/economics.cli.ts",
     "sync:calendar": "tsx src/jobs/calendar.cli.ts",
     "build": "tsc -p tsconfig.build.json",
     "db:diff": "supabase db diff -f",

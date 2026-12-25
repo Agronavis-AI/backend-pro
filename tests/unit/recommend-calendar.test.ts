@@ -25,6 +25,7 @@ it('does not publish a national rice window for a Bihar field in December', asyn
     n_kg_per_acre: 40, p_kg_per_acre: 20, k_kg_per_acre: 20, temp_min_c: 15, temp_max_c: 35,
   }] }) };
   (db.from as jest.Mock).mockImplementation((table: string) => {
+    if (table === 'crop_economic_evidence') return { select: () => ({ eq: () => ({ gte: () => Promise.resolve({ data: [] }) }) }) };
     if (table === 'farm_fields') return field;
     if (table === 'market_prices') return prices;
     if (table === 'crop_profiles') return profiles;

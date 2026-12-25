@@ -1,3 +1,6 @@
+import { localEconomics } from './economics';
+import { districtFor } from './fieldCalendar';
+import { indiaDate } from './plantingSite';
 import westBengalReferences from './westBengalCalendars.json';
 import { readPlantingSite } from './plantingSite';
 import type { PlantingSite, CalendarCoverage } from '../../types/api.types';
@@ -122,6 +125,10 @@ export const recommendService = {
 
     const profiles = (profileRows ?? []) as unknown as CropProfileRow[];
     const areaAcres = field.area_acres ?? 1;
+    const place = districtFor(state, field.district);
+    const economics = place ? await db.from('crop_economic_evidence').select('*')
+      .eq('state_lgd', place.stateCode).gte('valid_until', indiaDate()) : null;
+    if (economics?.error) logger.warn('Local economics unavailable', { code: economics.error.code });
 
     const soilReading = soil
       ? {
@@ -140,12 +147,14 @@ export const recommendService = {
         ? (prices.get(profile.mandi_commodity.toLowerCase()) ?? null)
         : null;
       const price = quote?.price ?? null;
-      const yieldQuintals = Number(profile.yield_q_per_acre) * areaAcres;
-      const inputCost = Math.round(profile.input_cost_acre * areaAcres);
+      const local = place && economics?.data ? localEconomics(economics.data, place.stateCode,
+        place.districtCode, profile.crop, profile.season, indiaDate()) : null;
+      const yieldQuintals = (local?.yieldQuintalsPerAcre ?? Number(profile.yield_q_per_acre)) * areaAcres;
+      const inputCost = Math.round((local?.costPerAcre ?? profile.input_cost_acre) * areaAcres);
       const revenue = price === null ? null : Math.round(price * yieldQuintals);
       const profit = revenue === null ? null : revenue - inputCost;
 
-      const cautions = ['Reference yield and input costs; actual farm returns can differ.', soilFactor.note, temperature.note].filter((n): n is string => Boolean(n));
+      const cautions = [local ? `District yield (${local.yieldSource.year}); ${local.costSource.district_lgd ? 'district' : 'state'} C2 cost (${local.costSource.year}).` : 'Reference yield and input costs; actual farm returns can differ.', soilFactor.note, temperature.note].filter((n): n is string => Boolean(n));
       if (price === null) cautions.push('No recent comparable district mandi price is available for this crop.');
 
       return {
@@ -167,7 +176,7 @@ export const recommendService = {
         estimatedProfit: profit,
         cautions,
         fertiliser: fertiliserPlan(profile, areaAcres, soilReading),
-        notes: null,
+        notes: local ? `Yield: ${local.yieldSource.source_url} (${local.yieldSource.source_locator}); cost: ${local.costSource.source_url} (${local.costSource.source_locator})` : null,
       };
     })
       .sort((a, b) => b.fit - a.fit || a.crop.localeCompare(b.crop));
