@@ -13,7 +13,7 @@ it('does not publish a national rice window for a Bihar field in December', asyn
   jest.useFakeTimers().setSystemTime(new Date('2026-12-11T18:45:00Z'));
   const field = {
     limit:jest.fn().mockReturnThis(), select: jest.fn().mockReturnThis(), eq: jest.fn().mockReturnThis(),
-    maybeSingle: jest.fn().mockResolvedValue({ data: { name: 'Field', crops:[], available_to_plant:true, availability_day:'2026-12-12', state: 'Bihar', area_acres: 1, center_latitude: 26, center_longitude: 85 } }),
+    maybeSingle: jest.fn().mockResolvedValue({ data: { name: 'Field', crops:[], available_to_plant:true, availability_day:'2026-12-12', state: 'Bihar', district: 'Supaul', area_acres: 1, center_latitude: 26, center_longitude: 85 } }),
   };
   const prices = {
     select: jest.fn().mockReturnThis(), eq: jest.fn().mockReturnThis(), order: jest.fn().mockReturnThis(),
@@ -41,6 +41,8 @@ it('does not publish a national rice window for a Bihar field in December', asyn
     });
     expect(field.eq).toHaveBeenCalledWith('farms.farmer_id', 'farmer');
     expect(prices.eq).toHaveBeenCalledWith('state', 'Bihar');
+    expect(prices.eq).toHaveBeenCalledWith('district', 'Supaul');
+    expect(prices.eq).toHaveBeenCalledWith('unit', 'quintal');
     prices.limit.mockResolvedValue({ data: [{ commodity: 'paddy', arrival_date: '2026-12-11', modal_price: 1400 }] });
     const quoted = await recommendService.forField('farmer', 'field');
     expect(quoted.suggestions[0]).toMatchObject({

@@ -28,6 +28,7 @@ export interface CropSuggestion {
   pricePerQuintal: number | null;
   /** The day the mandis behind that price reported. Null when there is none. */
   priceAsOf: string | null;
+  priceDistrict?: string | null;
   expectedYieldQuintals: number;
   estimatedRevenue: number | null;
   estimatedInputCost: number;
@@ -60,12 +61,14 @@ export interface RecommendationReport {
  * past the cutoff and takes the median across the mandis that reported, so a
  * crop with nothing current says nothing rather than something wrong.
  */
-async function latestPrices(state: string | null): Promise<Map<string, Quoted>> {
-  if (!state) return new Map();
+async function latestPrices(state: string | null, district: string | null): Promise<Map<string, Quoted>> {
+  if (!state || !district) return new Map();
   const query = db
     .from('market_prices')
     .select('commodity, modal_price, arrival_date')
     .eq('state', state)
+    .eq('district', district)
+    .eq('unit', 'quintal')
     .order('arrival_date', { ascending: false })
     .limit(2000);
 
@@ -112,7 +115,7 @@ export const recommendService = {
     const [{ data: profileRows, error: profileError }, soil, prices, current] = await Promise.all([
       db.from('crop_profiles').select('*'),
       soilService.getForField(farmerId, fieldId).catch(() => null),
-      latestPrices(state),
+      latestPrices(state, field.district),
       lat != null && lon != null ? weatherService.getCurrent(lat, lon).catch(() => null) : null,
     ]);
     if (profileError) throw fromPostgrest(profileError, 'Recommend crops');
@@ -142,8 +145,8 @@ export const recommendService = {
       const revenue = price === null ? null : Math.round(price * yieldQuintals);
       const profit = revenue === null ? null : revenue - inputCost;
 
-      const cautions = [soilFactor.note, temperature.note].filter((n): n is string => Boolean(n));
-      if (price === null) cautions.push('no mandi price is published for this crop');
+      const cautions = ['Reference yield and input costs; actual farm returns can differ.', soilFactor.note, temperature.note].filter((n): n is string => Boolean(n));
+      if (price === null) cautions.push('No recent comparable district mandi price is available for this crop.');
 
       return {
         crop: profile.crop,
@@ -157,6 +160,7 @@ export const recommendService = {
         fit: Math.round(soilFactor.score * 100),
         pricePerQuintal: price,
         priceAsOf: quote?.asOf ?? null,
+        priceDistrict: quote ? field.district : null,
         expectedYieldQuintals: Math.round(yieldQuintals * 10) / 10,
         estimatedRevenue: revenue,
         estimatedInputCost: inputCost,
