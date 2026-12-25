@@ -1,4 +1,5 @@
-import type { StateMargins } from '../../types/api.types';
+import { resolveCalendar } from './fieldCalendar';
+import type { CalendarCoverage, StateMargins } from '../../types/api.types';
 import { db } from '../../config/supabase';
 import { badRequest, fromPostgrest } from '../../shared/errors';
 import { TtlCache } from '../../shared/cache';
@@ -35,6 +36,9 @@ export async function stateMargins(code: number) {
   const now = new Date();
   const day = indiaDay(now);
   return cache.wrap(state + day, async () => {
+    const { data: coverage, error: calendarError } = await db.rpc('crop_calendar_scoped', { p_state: code, p_district: null });
+    if (calendarError) throw fromPostgrest(calendarError, 'Read planting evidence for state comparison');
+    const supported = activeStateCrops(state, coverage, now);
     const { data: profiles, error } = await db.from('crop_profiles')
       .select('crop,yield_q_per_acre,input_cost_acre,duration_days,mandi_commodity,sow_from_month,sow_to_month,sow_from_month_2,sow_to_month_2');
     if (error) throw fromPostgrest(error, 'Read crop economics');
@@ -54,6 +58,26 @@ export async function stateMargins(code: number) {
       cursor = page.data[page.data.length-1].id;
       if (page.data.length < 500) break;
     }
-    return compareMargins(state, profiles ?? [], rows, now);
+    const report = compareMargins(state, (profiles ?? []).filter(p => supported.has(p.crop.trim().toLowerCase())), rows, now);
+    return { ...report, profiles: profiles?.length ?? 0 }; 
   });
+}
+
+// A national profile alone cannot establish that a state has a planting window.
+// Resolve the same local conditions as the field API, including conflicting rules.
+export function activeStateCrops(state: string, coverage: CalendarCoverage, now: Date): Set<string> {
+  const crops = new Set<string>();
+  const area = Object.entries(directory).find(([name]) => name === state)?.[1];
+  if (!area) return crops;
+  for (const [district, code] of Object.entries(area.districts)) {
+    const local = coverage.rules.filter(rule => rule.districtCode === code);
+    const choices = local.map(rule => ({ crop: rule.crop, variety: rule.variety ?? undefined }));
+    for (const choice of choices) {
+      for (const irrigated of [true, false]) {
+        const result = resolveCalendar({ accountId: '', fieldId: '', fieldRevision: '', state, district, irrigated, choice }, { ...coverage, fetchedAt: now.toISOString() }, now);
+        if (result.decisions.some(decision => decision.status === 'open')) crops.add(choice.crop.trim().toLowerCase());
+      }
+    }
+  }
+  return crops;
 }

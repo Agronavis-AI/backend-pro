@@ -1,3 +1,4 @@
+import { activeStateCrops } from '../../src/modules/recommend/stateMargins';
 import { createPublicKey, generateKeyPairSync, verify } from 'node:crypto';
 import type { CalendarCoverage, DistrictCalendarRule as Rule, FieldCalendar } from '../../src/types/api.types';
 import { districtFor, resolveCalendar } from '../../src/modules/recommend/fieldCalendar';
@@ -74,4 +75,12 @@ it('signs the exact bytes with a configured Ed25519 key and bounds validity to m
   const signed = signCalendar(result, privateKey.export({ type: 'pkcs8', format: 'der' }).toString('base64'), 'test');
   expect(verify(null, Buffer.from(signed.payload), createPublicKey(privateKey), Buffer.from(signed.signature, 'base64'))).toBe(true);
   expect(() => signCalendar(result, '', 'test')).toThrow('unavailable');
+});
+
+it('state comparisons require active released local evidence', () => {
+  const now = new Date('2026-12-13T09:00:00Z');
+  expect([...activeStateCrops('Bihar', report, now)]).toEqual(['rice']);
+  expect(activeStateCrops('Bihar', { ...report, rules: [] }, now).size).toBe(0);
+  expect(activeStateCrops('Bihar', { ...report, release: { defaultEnabled: false, districts: {} } }, now).size).toBe(0);
+  expect(activeStateCrops('Bihar', report, new Date('2027-04-02')).size).toBe(0);
 });

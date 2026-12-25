@@ -755,7 +755,7 @@ export interface Database {
       calendar_suspend: { Args: { p_feed:string; p_checked:string; p_original:string|null }; Returns:undefined };
       calendar_price_inventory: { Args: { p_state:string; p_days:number }; Returns:Record<string,string> };
       crop_calendar_scoped: {
-        Args: { p_state: number; p_district: number };
+        Args: { p_state: number; p_district: number | null };
         Returns: import('./api.types').CalendarCoverage;
       };
       crop_calendar_coverage: {
