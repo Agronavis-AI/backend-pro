@@ -1,3 +1,4 @@
+import { monitorAdvisorySources } from './advisory-sources.job';
 import cron, { type ScheduledTask } from 'node-cron';
 import { env } from '../config/env';
 import { logger } from '../config/logger';
@@ -41,6 +42,7 @@ export function startJobs(): void {
     return;
   }
 
+  tasks.push(cron.schedule('40 6 * * *', guarded('Official publication checks', monitorAdvisorySources), { timezone: 'Asia/Kolkata' }));
   tasks.push(cron.schedule('10 6 * * *', guarded('District bulletins', () => syncCalendars('bulletin')), { timezone: 'Asia/Kolkata' }));
   tasks.push(cron.schedule('20 3 * * 0', guarded('Historical calendars', () => syncCalendars('historical')), { timezone: 'Asia/Kolkata' }));
   tasks.push(cron.schedule(env.WEATHER_POLL_CRON, guarded('Weather poll', runWeatherPoll)));

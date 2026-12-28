@@ -10,13 +10,14 @@ export async function calendarInventory(code: number) {
   if (!entry) throw badRequest('Unknown state code');
   const [state, area] = entry;
   const stateBulletins = bulletins.filter((s) => s.stateCode === code);
-  const [coverage, prices, checks] = await Promise.all([
+  const [coverage, prices, checks, publicationChecks] = await Promise.all([
     recommendService.coverage(code),
     db.rpc('calendar_price_inventory', { p_state: state, p_days: MAX_PRICE_AGE_DAYS }),
     db
       .from('calendar_source_checks')
       .select('feed,checked_at,status,checksum')
       .in('feed', [pmfby.id, ...stateBulletins.map((s) => s.id)]),
+    db.from('advisory_source_checks').select('*').eq('state_lgd', code),
   ]);
   if (checks.error) throw fromPostgrest(checks.error, 'Read calendar import status');
   if (prices.error) throw fromPostgrest(prices.error, 'Read district market coverage');
@@ -25,6 +26,8 @@ export async function calendarInventory(code: number) {
     stateCode: code,
     asOf: coverage.fetchedAt,
     sources: {
+      publicationChecks: publicationChecks.error ? [] : publicationChecks.data,
+      publicationMonitorAvailable: !publicationChecks.error,
       stateReferences: coverage.stateReferences ?? [],
       historical: pmfby,
       bulletins: stateBulletins,
