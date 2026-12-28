@@ -11,6 +11,8 @@ export type EconomicEvidence = {
   source_url: string;
   source_locator: string;
   source_checksum: string;
+  /** Path in the `source-evidence` bucket, or null if no document was archived. */
+  source_path: string | null;
   valid_until: string;
 }
 

@@ -1,6 +1,6 @@
 import { localEconomics, type EconomicEvidence } from '../../src/modules/recommend/economics';
 const base = { state_lgd: 10, district_lgd: 223, crop: 'wheat', season: 'rabi', year: 2024,
-  source_url: 'https://example.org/fixture', source_locator: 'Table 1', source_checksum: 'a'.repeat(64), valid_until: '2027-01-01' };
+  source_url: 'https://example.org/fixture', source_locator: 'Table 1', source_checksum: 'a'.repeat(64), source_path: null, valid_until: '2027-01-01' };
 const rows: EconomicEvidence[] = [
   { ...base, metric: 'yield', value: 4000, unit: 'kg/ha', cost_basis: null },
   { ...base, district_lgd: null, metric: 'cost', value: 60000, unit: 'INR/ha', cost_basis: 'C2' },
