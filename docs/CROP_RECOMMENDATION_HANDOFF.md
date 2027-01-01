@@ -26,13 +26,13 @@ Fixed publication pages are listed in src/jobs/advisory-sources.job.ts.
 - Bihar Agricultural University, Sabour advisory service
 - BCKV crop-variety publication page for West Bengal
 
-The job records successful checks, changed publication-link sets and failures. It runs at 06:40 Asia/Kolkata while ENABLE_JOBS=true and the backend process is running. Manual run is `npm run sync:advisory-sources`.
+The job records successful checks, changed publication-link sets and failures. It runs at 06:40 Asia/Kolkata while `ENABLE_JOBS=true`, `SOURCE_JOBS_IN_WEB=true`, and the backend process is running. Manual run is `npm run sync:advisory-sources`.
 
 The monitor fingerprints PDF, Excel and CSV link sets. A replacement file at an unchanged URL is not detected by this monitor. HTML-only content, redirects, TLS failures and pages without supported publication links can report unavailable. Changed links do not generate planting rules. A source-specific extraction adapter must preserve and validate the document conditions.
 
 Calendar bulletin imports run daily at 06:10 IST. Historical calendar checks run Sundays at 03:20 IST. Run manually with `npm run sync:calendar -- bulletin` or `npm run sync:calendar -- historical`.
 
-These schedules are process-local. A sleeping or stopped Render service misses ticks. For guaranteed unattended execution, use an always-running worker or an external scheduler running these CLI commands. The deployed scheduling environment must be verified by operations.
+These schedules are process-local. A sleeping or stopped Render service misses ticks. A separate cron runner and Blueprint are now available in `src/jobs/source-schedule.cli.ts` and `render-sources-cron.yaml`; they are **not active until the cron service is provisioned**. Follow `docs/SOURCE_SCHEDULING.md` for the tested cutover sequence. Until then, keep the web-process schedule enabled.
 
 ## Economic evidence import
 
@@ -43,12 +43,13 @@ Run `npm run import:economics -- /path/to/evidence.json` with a JSON array. Each
 - metric (`yield` or `cost`), value, unit
 - cost_basis (null for yield; A2, A2+FL or C2 for cost)
 - year, source_url, source_locator, source_checksum, valid_until
+- optional source_file, the local PDF, spreadsheet or CSV used to extract that row
 
-Yield units are kg/ha. Cost units are INR/ha. Generate source_checksum from the original downloaded document with SHA-256. Keep the original document in the team's source archive. The importer validates checksum format; it does not fetch and verify the original document. Choose validity from a documented source-refresh policy and retain the publication year.
+Yield units are kg/ha. Cost units are INR/ha. Generate source_checksum from the original downloaded document with SHA-256. When source_file is supplied, the importer verifies the bytes against the checksum and archives the document in the private `source-evidence` bucket. Without source_file, the checksum remains an unverified assertion and source_path is null. Choose validity from a documented source-refresh policy and retain the publication year.
 
 The import validates the full batch, then writes one database statement. Maximum batch size is 10,000. Replayed identical records are ignored. The backend selects matching district yield and C2 costs, preferring district costs over state costs. Same-year conflicting values suppress local economics. Values convert to acres using 0.40468564224 hectares per acre. Without usable local economics, reference profiles remain labelled as reference assumptions.
 
-Official export adapters and scheduled yield/cost imports are not implemented. Do not mark the evidence coverage complete merely because the table exists.
+Official export adapters and scheduled yield/cost figure imports are not implemented. The daily job monitors source publications; it does not parse their figures. Do not mark evidence coverage complete merely because the table exists.
 
 ## Advice flow and checks
 
@@ -73,7 +74,7 @@ The catalogue, signed action card and reference economics are separate surfaces.
 
 ## Remaining work owned by backend engineering
 
-Official export adapters; real local yield/cost ingestion; expanded actionable calendar coverage; publication-content checks at unchanged URLs; durable scheduling and alerts; complete plot ranking. App work still includes district-boundary map rendering and real-device release acceptance.
+Official export adapters; real local yield/cost ingestion; expanded actionable calendar coverage; publication-content checks at unchanged URLs; provisioning and verifying the durable scheduler; complete plot ranking. App work still includes district-boundary map rendering and real-device release acceptance.
 
 ## Live monitor verification — 28 December 2026
 
