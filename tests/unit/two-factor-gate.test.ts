@@ -92,14 +92,12 @@ describe('the gate', () => {
     expect(next.mock.calls[0][0].code).toBe('TWO_FACTOR_REQUIRED');
   });
 
-  // ── The ways it must not lock people out ──────────────────────────────
-  it('lets the request through when the database cannot be read', async () => {
+  it('refuses access when two-factor status cannot be read', async () => {
     chain.maybeSingle.mockResolvedValue({ data: null, error: { message: 'down' } });
-
-    // Failing closed here would lock every farmer out of an app they are
-    // already signed into, over a fault that has nothing to do with them.
     const next = await run(farmer());
-    expect(next).toHaveBeenCalledWith();
+    const err = next.mock.calls[0][0];
+    expect(err.statusCode).toBe(503);
+    expect(err.code).toBe('TWO_FACTOR_UNAVAILABLE');
   });
 
   it('ignores an unauthenticated request and leaves that to requireAuth', async () => {
@@ -115,8 +113,19 @@ describe('recording a verification', () => {
     expect(row).toMatchObject({ session_id: 's-9', farmer_id: 'farmer-9' });
   });
 
-  it('does nothing for a token with no session', async () => {
-    await gate.markSessionVerified(null, 'farmer-9');
+  it('does not report a successful verification without a session', async () => {
+    await expect(gate.markSessionVerified(null, 'farmer-9')).rejects.toMatchObject({
+      statusCode: 403,
+      code: 'TWO_FACTOR_REQUIRED',
+    });
     expect(chain.upsert).not.toHaveBeenCalled();
+  });
+
+  it('does not report a successful verification when the session write fails', async () => {
+    chain.upsert.mockResolvedValueOnce({ error: { message: 'down' } });
+    await expect(gate.markSessionVerified('s-9', 'farmer-9')).rejects.toMatchObject({
+      statusCode: 503,
+      code: 'TWO_FACTOR_UNAVAILABLE',
+    });
   });
 });

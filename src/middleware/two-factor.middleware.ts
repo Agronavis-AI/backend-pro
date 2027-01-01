@@ -44,13 +44,11 @@ async function twoFactorEnabled(farmerId: string): Promise<boolean> {
     .maybeSingle();
 
   if (error) {
-    // Fail open on a database fault rather than locking every farmer out of
-    // an app they have already signed into. The failure is logged loudly.
-    logger.error('Could not read two-factor state; allowing the request', {
+    logger.error('Could not read two-factor state', {
       farmerId,
       error: error.message,
     });
-    return false;
+    throw new AppError(503, 'Two-factor status is temporarily unavailable', 'TWO_FACTOR_UNAVAILABLE');
   }
 
   const enabled = data?.two_factor_enabled === true;
@@ -63,11 +61,16 @@ export async function markSessionVerified(
   sessionId: string | null,
   farmerId: string,
 ): Promise<void> {
-  if (!sessionId) return;
+  if (!sessionId) {
+    throw new AppError(403, 'Two-factor verification requires a session', 'TWO_FACTOR_REQUIRED');
+  }
   const { error } = await db
     .from('two_factor_sessions')
     .upsert({ session_id: sessionId, farmer_id: farmerId, verified_at: new Date().toISOString() });
-  if (error) logger.warn('Could not record two-factor verification', { error: error.message });
+  if (error) {
+    logger.error('Could not record two-factor verification', { farmerId, error: error.message });
+    throw new AppError(503, 'Two-factor verification is temporarily unavailable', 'TWO_FACTOR_UNAVAILABLE');
+  }
 }
 
 async function sessionVerified(sessionId: string, farmerId: string): Promise<boolean> {
