@@ -9,6 +9,7 @@
     "import:economics": "tsx src/jobs/economics.cli.ts",
     "sync:advisory-sources": "tsx src/jobs/advisory-sources.cli.ts",
     "sync:calendar": "tsx src/jobs/calendar.cli.ts",
+    "sync:sources": "node dist/jobs/source-schedule.cli.js",
     "build": "tsc -p tsconfig.build.json",
     "db:diff": "supabase db diff -f",
     "db:link": "supabase link --project-ref $(node -e \"console.log(new URL(process.env.SUPABASE_URL||require('dotenv').config().parsed.SUPABASE_URL).hostname.split('.')[0])\")",

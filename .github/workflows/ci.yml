@@ -94,4 +94,5 @@ jobs:
             -f supabase/migrations/0033_crop_calendar_coverage.sql \
             -f supabase/migrations/0034_crop_calendar_releases.sql \
             -f tests/sql/calendar-coverage.sql -f tests/sql/calendar-releases.sql \
-            -f tests/sql/planting-profile.sql -f tests/sql/power-observations.sql
+            -f tests/sql/planting-profile.sql -f tests/sql/power-observations.sql \
+            -f tests/sql/evidence-migrations.sql

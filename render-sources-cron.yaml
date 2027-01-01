@@ -1,0 +1,20 @@
+# Separate Blueprint: create only after accepting Render's cron service charge.
+# Once its first run succeeds, set SOURCE_JOBS_IN_WEB=false on agronavis-api.
+services:
+  - type: cron
+    name: agronavis-official-sources
+    runtime: node
+    region: singapore
+    schedule: '40 0 * * *' # 06:10 Asia/Kolkata, every day
+    buildCommand: npm ci --include=dev && npm run build && npm prune --omit=dev
+    startCommand: npm run sync:sources
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: APP_ENV
+        value: production
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false

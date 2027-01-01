@@ -114,6 +114,11 @@ const envSchema = z
       .enum(['true', 'false'])
       .default('true')
       .transform((v) => v === 'true'),
+    // Turn this off on the web service after the dedicated source cron is live.
+    SOURCE_JOBS_IN_WEB: z
+      .enum(['true', 'false'])
+      .default('true')
+      .transform((v) => v === 'true'),
     WEATHER_POLL_CRON: z.string().default('*/30 * * * *'),
     MARKET_POLL_CRON: z.string().default('15 * * * *'),
     // Reference data; Sunday 02:30 is enough for a list that changes a few times a year.

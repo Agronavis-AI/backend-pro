@@ -43,13 +43,14 @@ export function startJobs(): void {
     return;
   }
 
-  tasks.push(cron.schedule('40 6 * * *', guarded('Official publication checks', monitorAdvisorySources), { timezone: 'Asia/Kolkata' }));
-  // Yield and cost move on the publisher's schedule, not ours, and a margin
-  // is only as current as they are. Early enough to be seen before the day
-  // starts, and after the bulletins so one slow publisher does not delay them.
-  tasks.push(cron.schedule('50 6 * * *', guarded('Economics sources', runEconomicsSync), { timezone: 'Asia/Kolkata' }));
-  tasks.push(cron.schedule('10 6 * * *', guarded('District bulletins', () => syncCalendars('bulletin')), { timezone: 'Asia/Kolkata' }));
-  tasks.push(cron.schedule('20 3 * * 0', guarded('Historical calendars', () => syncCalendars('historical')), { timezone: 'Asia/Kolkata' }));
+  // Keep the old schedule until the standalone cron is deployed and its first
+  // run succeeds. Then disable it on the web service to avoid duplicate pulls.
+  if (env.SOURCE_JOBS_IN_WEB) {
+    tasks.push(cron.schedule('40 6 * * *', guarded('Official publication checks', monitorAdvisorySources), { timezone: 'Asia/Kolkata' }));
+    tasks.push(cron.schedule('50 6 * * *', guarded('Economics sources', runEconomicsSync), { timezone: 'Asia/Kolkata' }));
+    tasks.push(cron.schedule('10 6 * * *', guarded('District bulletins', () => syncCalendars('bulletin')), { timezone: 'Asia/Kolkata' }));
+    tasks.push(cron.schedule('20 3 * * 0', guarded('Historical calendars', () => syncCalendars('historical')), { timezone: 'Asia/Kolkata' }));
+  }
   tasks.push(cron.schedule(env.WEATHER_POLL_CRON, guarded('Weather poll', runWeatherPoll)));
   tasks.push(cron.schedule(env.MARKET_POLL_CRON, guarded('Market poll', runMarketPoll)));
   tasks.push(cron.schedule(env.CATALOGUE_SYNC_CRON, guarded('Catalogue sync', runCatalogueSync)));
