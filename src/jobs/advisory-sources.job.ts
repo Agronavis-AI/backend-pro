@@ -25,10 +25,28 @@ export function publicationFingerprint(html: string, base: string): string {
   return createHash('sha256').update([...links].sort().join('\n')).digest('hex');
 }
 
+/** BCKV publishes its variety register as HTML tables, not document links. */
+export function bckvVarietyFingerprint(html: string): string {
+  const tables = [...html.matchAll(/<table\b[^>]*>([\s\S]*?)<\/table>/gi)]
+    .map(match => match[1]
+      .replace(/<\/(?:td|th|tr)>/gi, ' | ')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/&(?:nbsp|amp);/gi, ' ')
+      .replace(/&#(?:x[0-9a-f]+|\d+);/gi, ' ')
+      .replace(/\s+/g, ' ').trim().toLowerCase())
+    .filter(text => /\bcrop\s*\|/.test(text) && /\bvariety\s*\|/.test(text)
+      && /registration|notification/.test(text) && text.length > 200);
+  if (!tables.length) throw new Error('No BCKV crop-variety tables found');
+  return createHash('sha256').update(tables.sort().join('\n')).digest('hex');
+}
+
 export async function monitorAdvisorySources() {
   const failures: string[] = [];
   for (const source of advisorySources) {
-    if ((await checkSource(source, publicationFingerprint)) === 'unavailable') {
+    const fingerprint = source.id === 'bckv-varieties'
+      ? (body: string) => bckvVarietyFingerprint(body)
+      : publicationFingerprint;
+    if ((await checkSource(source, fingerprint)) === 'unavailable') {
       failures.push(source.id);
     }
   }

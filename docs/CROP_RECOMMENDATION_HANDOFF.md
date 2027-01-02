@@ -28,7 +28,7 @@ Fixed publication pages are listed in src/jobs/advisory-sources.job.ts.
 
 The job records successful checks, changed publication-link sets and failures. It runs at 06:40 Asia/Kolkata while `ENABLE_JOBS=true`, `SOURCE_JOBS_IN_WEB=true`, and the backend process is running. Manual run is `npm run sync:advisory-sources`.
 
-The monitor fingerprints PDF, Excel and CSV link sets. A replacement file at an unchanged URL is not detected by this monitor. HTML-only content, redirects, TLS failures and pages without supported publication links can report unavailable. Changed links do not generate planting rules. A source-specific extraction adapter must preserve and validate the document conditions.
+The monitor fingerprints PDF, Excel and CSV link sets. BCKV's variety register instead uses its crop-variety HTML tables. A replacement file at an unchanged URL is not detected by the link monitor. Redirects, TLS failures and pages without recognizable publication content report unavailable. Changed links or variety tables do not generate planting rules. A source-specific extraction adapter must preserve and validate the document conditions.
 
 Calendar bulletin imports run daily at 06:10 IST. Historical calendar checks run Sundays at 03:20 IST. Run manually with `npm run sync:calendar -- bulletin` or `npm run sync:calendar -- historical`.
 
@@ -76,6 +76,6 @@ The catalogue, signed action card and reference economics are separate surfaces.
 
 Official export adapters; real local yield/cost ingestion; expanded actionable calendar coverage; publication-content checks at unchanged URLs; provisioning and verifying the durable scheduler; complete plot ranking. App work still includes district-boundary map rendering and real-device release acceptance.
 
-## Live monitor verification — 28 December 2026
+## Live monitor verification
 
-RPCAU and BAU checks returned available and persisted successfully. BCKV returned unavailable with `No supported publication links found`. Add an HTML-specific extraction adapter for that page before relying on it. The monitoring command returned nonzero because one source was unavailable.
+On 28 December 2026, RPCAU and BAU checks returned available. BCKV returned unavailable because its register is HTML rather than a PDF link set. On 2 January 2027, the new BCKV table fingerprint was checked against the live official page (HTTP 200); it recognized the variety tables. A future source check still needs to run to update the stored monitor status.
